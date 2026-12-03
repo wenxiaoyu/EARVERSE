@@ -129,6 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -t files < <(find artifacts -type f \( -name "*.dmg" -o -name "*.exe" \))
+          files+=("desktop/scripts/mac-trust.command")
           echo "待发布文件："
           printf '  %s\n' "${files[@]}"
           gh release create "$GITHUB_REF_NAME" "${files[@]}" \

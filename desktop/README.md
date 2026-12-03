@@ -18,6 +18,16 @@ cd desktop
 > codesign --force --deep --sign - "/Applications/EARVERSE.app"
 > ```
 
+## macOS 安装后无法打开（未签名）
+
+未签名 app 从网页下载后会带隔离属性，Sequoia 会拦截。用**信任脚本**一键处理：
+
+1. 下载 `mac-trust.command`（随每个 Release 一起发布）
+2. 双击运行（若首次被拦截：右键 → 打开 → 打开）
+3. 脚本会自动去隔离 + 签名 + 打开 app
+
+> 每次升级安装新版后，重新双击运行一次即可。
+
 ## CI 打包（macOS + Windows）
 
 ### GitHub Actions（主）
