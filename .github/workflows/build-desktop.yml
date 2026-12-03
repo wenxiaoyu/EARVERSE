@@ -60,7 +60,6 @@ jobs:
           name: earverse-macos-arm64
           path: |
             desktop/release/*.dmg
-            desktop/release/*.zip
           if-no-files-found: error
 
   windows-x64:

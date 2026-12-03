@@ -38,7 +38,6 @@ afterPack: scripts/after-pack.js
 mac:
   target:
     - dmg
-    - zip
   category: public.app-category.education
   icon: build/icon.png
   extendInfo:

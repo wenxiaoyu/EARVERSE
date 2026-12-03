@@ -9,7 +9,7 @@ cd desktop
 ./scripts/build.sh          # 前端构建 → 便携 Python + wheels → 图标 → electron-builder --mac
 ```
 
-产物在 `desktop/release/`：`EARVERSE-0.1.0-arm64.dmg` 与 `.zip`。
+产物在 `desktop/release/`：`EARVERSE-0.1.0-arm64.dmg`。
 
 本地构建的 app 会做 **ad-hoc 签名**（`scripts/after-pack.js`）。它未过 Apple 公证，首次打开会提示「无法验证开发者」，**右键 → 打开**（或「系统设置 → 隐私与安全性 → 仍要打开」）即可放行，之后不再提示。
 
@@ -24,7 +24,7 @@ cd desktop
 
 推 tag（`v*`）或手动触发 `.github/workflows/build-desktop.yml`，产出：
 
-- `earverse-macos-arm64`（dmg/zip）
+- `earverse-macos-arm64`（dmg）
 - `earverse-windows-x64`（NSIS 安装器 exe）
 
 ### Gitee Go（Windows only）
