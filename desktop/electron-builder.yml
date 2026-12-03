@@ -62,6 +62,8 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
+  # 不做自动更新，无需生成 .exe.blockmap 增量更新文件
+  differentialPackage: false
 
 electronLanguages:
   - en
