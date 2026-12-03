@@ -1,6 +1,6 @@
 {
   "name": "earverse-desktop",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "耳界 EARVERSE 桌面应用",
   "main": "main.js",
