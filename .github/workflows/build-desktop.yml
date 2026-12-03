@@ -55,11 +55,21 @@ jobs:
             npx electron-builder --mac --publish never
           fi
 
+      - name: 打包一键安装 zip（dmg + 安装脚本）
+        working-directory: desktop
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          cp scripts/mac-install.command release/install.command
+          chmod +x release/install.command
+          cd release
+          zip -r "EARVERSE-mac-${VERSION}.zip" *.dmg install.command
+        shell: bash
+
       - uses: actions/upload-artifact@v4
         with:
           name: earverse-macos-arm64
           path: |
-            desktop/release/*.dmg
+            desktop/release/*.zip
           if-no-files-found: error
 
   windows-x64:
@@ -128,8 +138,7 @@ jobs:
       - name: 创建 Release
         run: |
           set -euo pipefail
-          mapfile -t files < <(find artifacts -type f \( -name "*.dmg" -o -name "*.exe" \))
-          files+=("desktop/scripts/mac-trust.command")
+          mapfile -t files < <(find artifacts -type f \( -name "*.zip" -o -name "*.exe" \))
           echo "待发布文件："
           printf '  %s\n' "${files[@]}"
           gh release create "$GITHUB_REF_NAME" "${files[@]}" \

@@ -18,15 +18,15 @@ cd desktop
 > codesign --force --deep --sign - "/Applications/EARVERSE.app"
 > ```
 
-## macOS 安装后无法打开（未签名）
+## macOS 一键安装（未签名）
 
-未签名 app 从网页下载后会带隔离属性，Sequoia 会拦截。用**信任脚本**一键处理：
+macOS 未签名 app 从网页下载后会带隔离属性，Sequoia 会拦截。因此把 **dmg + 安装脚本**打包成一个 zip，一键搞定：
 
-1. 下载 `mac-trust.command`（随每个 Release 一起发布）
-2. 双击运行（若首次被拦截：右键 → 打开 → 打开）
-3. 脚本会自动去隔离 + 签名 + 打开 app
+1. 下载 `EARVERSE-mac-*.zip`
+2. 解压 → 双击 `install.command`
+3. 脚本自动：挂载 dmg → 安装到应用程序 → 去隔离 + 签名 → 打开
 
-> 每次升级安装新版后，重新双击运行一次即可。
+> 首次双击脚本若被拦截：右键 → 打开 → 打开。升级新版时解压新 zip 重跑一次即可。
 
 ## CI 打包（macOS + Windows）
 
