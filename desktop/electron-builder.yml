@@ -7,6 +7,7 @@ directories:
 files:
   - main.js
   - backend.js
+  - update-check.js
   - preload.js
   - package.json
   - "build/**"

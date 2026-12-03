@@ -4,6 +4,7 @@ const { app, BrowserWindow, Tray, Menu, session, nativeImage, dialog } = require
 const path = require("path");
 const fs = require("fs");
 const backend = require("./backend");
+const { checkForUpdate } = require("./update-check");
 
 app.setName("EARVERSE");
 
@@ -55,6 +56,9 @@ if (!gotLock) {
 
     createWindow(port);
     createTray();
+
+    // 启动后延迟静默检查更新（仅在有新版本时弹窗）
+    setTimeout(() => checkForUpdate({ silent: true }), 5000);
   });
 }
 
@@ -114,6 +118,7 @@ function createTray() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "打开耳界", click: () => showWindow() },
+      { label: "检查更新", click: () => checkForUpdate() },
       { type: "separator" },
       {
         label: "退出",

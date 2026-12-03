@@ -33,6 +33,16 @@ Gitee Go 仅提供 Linux runner，**无法构建 macOS dmg**；`.workflow/build-
 
 > dmg 必须在 macOS 上构建：用 GitHub Actions 或本地 `./scripts/build.sh`。
 
+## 更新提醒
+
+桌面应用内置**更新提醒**（不做自动更新，未签名无法自动更新）：
+
+- 启动后延迟静默检查一次；托盘菜单里也有「检查更新」
+- 版本源按平台分流：**macOS → GitHub Releases**，**Windows → Gitee Releases**
+- 发现新版本 → 弹窗提示，点「立即下载」打开对应 Release 页
+
+> 前提：需先在 GitHub / Gitee **创建 Release**（tag + 上传对应安装包）。没有 Release 时静默跳过（视为无新版本）。
+
 ## macOS 签名 + 公证（正式分发必做）
 
 在 GitHub 仓库 Secrets 中配置：
@@ -58,6 +68,7 @@ Gitee Go 仅提供 Linux runner，**无法构建 macOS dmg**；`.workflow/build-
 | 文件 | 职责 |
 |------|------|
 | `main.js` | Electron 主进程：单实例、麦克风授权、窗口、托盘、生命周期 |
+| `update-check.js` | 更新提醒：平台分流查 GitHub/Gitee Release + 弹窗 |
 | `backend.js` | 后端进程管理：定位/引导 Python、spawn uvicorn、健康检查、回收 |
 | `preload.js` | 最小 contextBridge |
 | `electron-builder.yml` | 打包配置（含 entitlements、数据/密钥过滤） |
