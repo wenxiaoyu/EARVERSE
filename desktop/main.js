@@ -1,6 +1,6 @@
 // 耳界 EARVERSE · Electron 主进程
 // 职责：单实例 → 麦克风授权 → 启动后端 → 健康检查 → 原生窗口 → 托盘常驻 → 退出回收。
-const { app, BrowserWindow, Tray, Menu, session, nativeImage, dialog } = require("electron");
+const { app, BrowserWindow, Tray, Menu, session, nativeImage, dialog, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const backend = require("./backend");
@@ -20,9 +20,14 @@ if (!gotLock) {
 } else {
   app.on("second-instance", () => showWindow());
 
-  // 安全基线：禁止新窗口、禁止导航到本地地址以外
+  // 安全基线：禁止新窗口、禁止导航到本地地址以外；外部 http(s) 链接用系统浏览器打开
   app.on("web-contents-created", (_e, contents) => {
-    contents.setWindowOpenHandler(() => ({ action: "deny" }));
+    contents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) {
+        shell.openExternal(url);
+      }
+      return { action: "deny" };
+    });
     contents.on("will-navigate", (event, url) => {
       if (!url.startsWith(`http://127.0.0.1:${port}`)) event.preventDefault();
     });
