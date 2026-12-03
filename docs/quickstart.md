@@ -40,8 +40,7 @@ irm https://gitee.com/fish/earverse/raw/main/install.ps1 | iex
 1. 下载代码（国内优先 Gitee，失败回退 GitHub）
 2. 准备 Python / Node（便携版，走清华 + npmmirror 镜像）
 3. 创建虚拟环境、安装后端依赖、构建前端
-4. **自动创建桌面图标**
-5. 启动服务并**自动打开窗口**：**http://127.0.0.1:8000**
+4. 启动服务并**自动打开浏览器窗口**：**http://127.0.0.1:8000**
 
 首次约 1–5 分钟（要下载 150–250MB）；之后再运行会复用已有环境，很快。
 默认安装目录：mac/Linux 是 `~/earverse`，Windows 是 `C:\Users\你\earverse`。
@@ -94,43 +93,7 @@ irm https://gitee.com/fish/earverse/raw/main/install.ps1 | iex
 
 ---
 
-## 四、桌面图标（安装时已自动创建）
-
-安装器会**自动生成桌面图标**，双击就是无地址栏的独立窗口；服务没启动时会自动在后台拉起。
-
-- macOS：`~/Applications/耳界 EARVERSE.app` + 桌面快捷方式
-- Windows：桌面「耳界 EARVERSE」快捷方式
-
-如果需要重新创建（换机器、图标丢了）：
-
-### macOS
-
-```bash
-cd ~/earverse
-./app/scripts/install-shortcut.sh
-```
-
-### Windows
-
-在安装目录（默认 `C:\Users\你\earverse`）打开 PowerShell：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\app\scripts\install-shortcut.ps1
-```
-
-> 如果以后双击打不开，看日志：
-> `~/Library/Logs/EARVERSE-launch.log`（macOS）
-
-### 不想要自动行为？
-
-```bash
-./install.sh --no-shortcut   # 不建桌面图标
-./install.sh --no-open       # 启动后不自动开窗
-```
-
----
-
-## 五、常见问题
+## 四、常见问题
 
 **Q：浏览器打不开 127.0.0.1:8000？**
 等 10–30 秒（首次启动较慢）。还不行就重启：
@@ -163,7 +126,7 @@ Windows：在安装目录运行 `powershell -ExecutionPolicy Bypass -File .\app\
 
 ---
 
-## 六、隐私
+## 五、隐私
 
 - 学习记录、设置、语音缓存都只在本机 `app/backend/data/`
 - API Key 只保存在本机后端，不进浏览器、不入库

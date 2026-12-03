@@ -9,7 +9,6 @@ try {
 } catch {}
 
 $NoStart = ($args -contains "--no-start") -or ($env:EARVERSE_NO_START -eq "1")
-$NoShortcut = ($args -contains "--no-shortcut") -or ($env:EARVERSE_NO_SHORTCUT -eq "1")
 $NoOpen = ($args -contains "--no-open") -or ($env:EARVERSE_NO_OPEN -eq "1")
 $Uninstall = $args -contains "--uninstall"
 $Update = $args -contains "--update"
@@ -262,18 +261,6 @@ try {
 
 Ok "安装完成。"
 
-# ---------- 桌面图标（默认创建） ----------
-if (-not $NoShortcut) {
-  $sc = Join-Path $Root "app\scripts\install-shortcut.ps1"
-  if (Test-Path $sc) {
-    try {
-      & powershell -NoProfile -ExecutionPolicy Bypass -File $sc | Out-Host
-    } catch {
-      Log "创建桌面图标失败（可稍后手动运行 app\scripts\install-shortcut.ps1）"
-    }
-  }
-}
-
 # ---------- 启动 ----------
 if ($NoStart) {
   Write-Host ""
@@ -293,10 +280,7 @@ function Test-PortFree([int]$port) {
 }
 
 function Open-App {
-  $oa = Join-Path $Root "app\scripts\open-app.ps1"
-  if (Test-Path $oa) {
-    try { & powershell -NoProfile -ExecutionPolicy Bypass -File $oa | Out-Null } catch {}
-  }
+  Start-Process "http://127.0.0.1:8000"
 }
 
 function Wait-Health([int]$seconds = 60) {

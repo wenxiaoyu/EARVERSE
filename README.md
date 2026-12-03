@@ -106,7 +106,7 @@ english-trainer/
 
 ## 快速开始（一行安装）
 
-> **无需预装任何环境**：安装器会自动准备 Python 3.10+ 与 Node 18+（已有则复用，没有就下载便携版，**不需要 sudo / 管理员权限**），然后自动下载代码、创建虚拟环境、装依赖、构建前端，**自动创建桌面图标并打开窗口**。
+> **无需预装任何环境**：安装器会自动准备 Python 3.10+ 与 Node 18+（已有则复用，没有就下载便携版，**不需要 sudo / 管理员权限**），然后自动下载代码、创建虚拟环境、装依赖、构建前端，**自动打开浏览器窗口**。
 
 ### macOS / Linux / WSL
 
@@ -198,24 +198,6 @@ cd app/frontend && npm install && npm run build && cd ../..
 ./app/start.command          # 或
 ./app/scripts/restart.sh     # 构建 + 重启 + 健康检查
 ```
-
-### 桌面版（过渡方案）
-
-不想看到浏览器地址栏？用 App 模式打开——复用同一后端，无需额外打包：
-
-```bash
-# macOS：创建 ~/Applications/耳界 EARVERSE.app + 桌面别名（双击即用，自带图标）
-./app/scripts/install-shortcut.sh
-
-# Windows：创建桌面快捷方式（Chrome/Edge App 模式）
-powershell -ExecutionPolicy Bypass -File .\app\scripts\install-shortcut.ps1
-
-# 只想打开一次
-./app/scripts/open-app.sh
-```
-
-服务没启动时会自动在后台拉起；找不到 Chromium 内核浏览器时回退系统默认浏览器。
-这是正式 Electron 桌面版之前的过渡形态。
 
 ### 3. 配置模型（推荐）
 
