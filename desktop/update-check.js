@@ -1,7 +1,11 @@
-// 更新提醒：启动时静默检查 + 托盘「检查更新」手动触发。
-// 版本源按平台分流：macOS → GitHub Releases；Windows → Gitee Releases。
+// 更新提醒：查 Gitee raw 上的 version.json → 百度网盘下载（国内直连，无需备案）。
+// 版本文件：仓库根目录 version.json，形如
+//   { "version": "0.1.1", "pan": "https://pan.baidu.com/s/xxx", "code": "abcd" }
 const https = require("https");
-const { app, dialog, shell } = require("electron");
+const { app, dialog, shell, clipboard } = require("electron");
+
+// raw.giteeusercontent.com 国内可访问；必要时自动跟随重定向
+const VERSION_URL = "https://raw.giteeusercontent.com/fish/earverse/raw/main/version.json";
 
 function versionParts(v) {
   return String(v || "")
@@ -21,31 +25,14 @@ function isNewer(a, b) {
   return false;
 }
 
-function sourceForPlatform() {
-  if (process.platform === "darwin") {
-    return {
-      name: "GitHub",
-      api: "https://api.github.com/repos/wenxiaoyu/EARVERSE/releases/latest",
-      fallbackUrl: "https://github.com/wenxiaoyu/EARVERSE/releases/latest",
-      headers: { "User-Agent": "EARVERSE-Desktop", Accept: "application/vnd.github+json" },
-      pick: (rel) => ({ version: rel && (rel.tag_name || rel.name), url: (rel && rel.html_url) || null }),
-    };
-  }
-  return {
-    name: "Gitee",
-    api: "https://gitee.com/api/v5/repos/fish/earverse/releases?per_page=1",
-    fallbackUrl: "https://gitee.com/fish/earverse/releases",
-    headers: {},
-    pick: (arr) => {
-      const rel = Array.isArray(arr) ? arr[0] : arr;
-      return { version: rel && (rel.tag_name || rel.name), url: (rel && rel.html_url) || null };
-    },
-  };
-}
-
-function fetchJson(url, headers) {
+function fetchJson(url, redirects = 3) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers, timeout: 8000 }, (res) => {
+    const req = https.get(url, { timeout: 10000 }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        if (redirects <= 0) return reject(new Error("重定向次数过多"));
+        return resolve(fetchJson(res.headers.location, redirects - 1));
+      }
       if (res.statusCode !== 200) {
         res.resume();
         return reject(new Error(`HTTP ${res.statusCode}`));
@@ -68,58 +55,70 @@ function fetchJson(url, headers) {
   });
 }
 
-async function checkLatest() {
-  const src = sourceForPlatform();
-  try {
-    const payload = await fetchJson(src.api, src.headers);
-    const { version, url } = src.pick(payload);
-    if (!version) return { source: src.name, error: "暂无已发布的版本" };
-    return {
-      source: src.name,
-      latest: version,
-      current: app.getVersion(),
-      hasUpdate: isNewer(version, app.getVersion()),
-      downloadUrl: url || src.fallbackUrl,
-    };
-  } catch (e) {
-    return { source: src.name, error: e.message };
-  }
-}
-
-// silent=true：只在有更新时弹窗（用于启动时后台检查）
 async function checkForUpdate({ silent = false } = {}) {
-  const info = await checkLatest();
-  if (info.error) {
+  let info;
+  try {
+    info = await fetchJson(VERSION_URL);
+  } catch (e) {
     if (!silent) {
       dialog.showMessageBox({
         type: "info",
         title: "检查更新",
         message: "检查更新失败",
-        detail: `${info.source}：${info.error}\n（可能尚未发布任何版本）`,
+        detail: `无法获取版本信息：${e.message}`,
       });
     }
-    return info;
+    return { error: e.message };
   }
-  if (info.hasUpdate) {
+
+  const latest = String((info && info.version) || "").trim();
+  const current = app.getVersion();
+  if (!latest) {
+    if (!silent) {
+      dialog.showMessageBox({
+        type: "info",
+        title: "检查更新",
+        message: "检查更新失败",
+        detail: "版本文件缺少 version 字段",
+      });
+    }
+    return { error: "missing version" };
+  }
+
+  if (isNewer(latest, current)) {
+    const pan = String((info && info.pan) || "").trim();
+    const code = String((info && info.code) || "").trim();
     const { response } = await dialog.showMessageBox({
       type: "info",
       title: "发现新版本",
-      message: `新版本 ${info.latest} 已发布`,
-      detail: `当前版本 ${info.current}\n来源：${info.source}`,
+      message: `新版本 ${latest} 已发布`,
+      detail: `当前版本 ${current}\n下载：百度网盘${code ? `（提取码 ${code}）` : ""}`,
       buttons: ["立即下载", "稍后"],
       defaultId: 0,
       cancelId: 1,
     });
-    if (response === 0) shell.openExternal(info.downloadUrl);
-  } else if (!silent) {
+    if (response === 0) {
+      if (code) {
+        try {
+          clipboard.writeText(code);
+        } catch (_) {
+          /* 忽略剪贴板失败，提取码已显示在弹窗里 */
+        }
+      }
+      if (pan) shell.openExternal(pan);
+    }
+    return { hasUpdate: true, latest };
+  }
+
+  if (!silent) {
     dialog.showMessageBox({
       type: "info",
       title: "检查更新",
       message: "已是最新版本",
-      detail: `当前 ${info.current}（${info.source}）`,
+      detail: `当前 ${current}`,
     });
   }
-  return info;
+  return { hasUpdate: false, latest };
 }
 
 module.exports = { checkForUpdate };

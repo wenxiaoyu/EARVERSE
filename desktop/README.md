@@ -38,10 +38,25 @@ Gitee Go 仅提供 Linux runner，**无法构建 macOS dmg**；`.workflow/build-
 桌面应用内置**更新提醒**（不做自动更新，未签名无法自动更新）：
 
 - 启动后延迟静默检查一次；托盘菜单里也有「检查更新」
-- 版本源按平台分流：**macOS → GitHub Releases**，**Windows → Gitee Releases**
-- 发现新版本 → 弹窗提示，点「立即下载」打开对应 Release 页
+- 统一读 Gitee raw 上的 `version.json`（国内可访问，无需备案）
+- 发现新版本 → 弹窗提示，点「立即下载」**自动复制提取码**并打开百度网盘链接
 
-> 前提：需先在 GitHub / Gitee **创建 Release**（tag + 上传对应安装包）。没有 Release 时静默跳过（视为无新版本）。
+### 版本文件（仓库根目录 `version.json`）
+
+```json
+{
+  "version": "0.1.1",
+  "pan": "https://pan.baidu.com/s/你的分享链接",
+  "code": "提取码"
+}
+```
+
+### 发版流程
+
+1. GitHub Actions 出包 → 下载 dmg/exe
+2. 上传百度网盘 → 生成分享链接 + 提取码
+3. 更新 `version.json` 的 `version`/`pan`/`code` → 提交推送（Gitee）
+4. 用户端自动收到更新提醒
 
 ## macOS 签名 + 公证（正式分发必做）
 
