@@ -63,6 +63,8 @@ nsis:
   createStartMenuShortcut: true
   # 不做自动更新，无需生成 .exe.blockmap 增量更新文件
   differentialPackage: false
+  # 产物命名明确平台：EARVERSE-Windows-0.1.3.exe
+  artifactName: "${productName}-Windows-${version}.${ext}"
 
 electronLanguages:
   - en

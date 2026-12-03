@@ -22,7 +22,7 @@ cd desktop
 
 macOS 未签名 app 从网页下载后会带隔离属性，Sequoia 会拦截。因此把 **dmg + 安装脚本**打包成一个 zip，一键搞定：
 
-1. 下载 `EARVERSE-mac-*.zip`
+1. 下载 `EARVERSE-macOS-*.zip`（Mac）或 `EARVERSE-Windows-*.exe`（Windows）
 2. 解压 → 双击 `install.command`
 3. 脚本自动：挂载 dmg → 安装到应用程序 → 去隔离 + 签名 → 打开
 

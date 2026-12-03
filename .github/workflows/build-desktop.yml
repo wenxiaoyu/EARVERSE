@@ -62,7 +62,7 @@ jobs:
           cp scripts/mac-install.command release/install.command
           chmod +x release/install.command
           cd release
-          zip -r "EARVERSE-mac-${VERSION}.zip" *.dmg install.command
+          zip -r "EARVERSE-macOS-${VERSION}.zip" *.dmg install.command
         shell: bash
 
       - uses: actions/upload-artifact@v4
