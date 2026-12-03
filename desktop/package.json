@@ -1,0 +1,21 @@
+{
+  "name": "earverse-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "耳界 EARVERSE 桌面应用",
+  "main": "main.js",
+  "author": "EARVERSE",
+  "license": "MIT",
+  "scripts": {
+    "dev": "electron .",
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:mac": "electron-builder --mac",
+    "build:win": "electron-builder --win",
+    "icons": "node scripts/gen-icons.js"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^25.1.8"
+  }
+}

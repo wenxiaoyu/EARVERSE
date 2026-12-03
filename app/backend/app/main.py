@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,15 @@ from .speech import tts as speech_tts
 from .storage import ProfileStorage
 from .training import loop as training
 
-DB_PATH = Path(__file__).resolve().parents[2] / "backend" / "data" / "profiles.db"
+# 数据目录：桌面版通过 EARVERSE_DATA_DIR 外置到系统用户数据目录；
+# 未设置时回落 app/backend/data，与既有 Web 安装行为完全一致。
+_DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "backend" / "data"
+_DATA_DIR = (
+    Path(os.environ["EARVERSE_DATA_DIR"]).expanduser()
+    if os.environ.get("EARVERSE_DATA_DIR")
+    else _DEFAULT_DATA_DIR
+)
+DB_PATH = _DATA_DIR / "profiles.db"
 ROOT = Path(__file__).resolve().parents[2]          # app/
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 RECITATION_AUDIO_DIR = DB_PATH.parent / "recitation_audio"

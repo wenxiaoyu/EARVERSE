@@ -1,0 +1,67 @@
+appId: com.earverse.app
+productName: EARVERSE
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - main.js
+  - backend.js
+  - preload.js
+  - package.json
+  - "build/**"
+
+# 便携 Python 运行时 + 离线 wheels + 后端源码/前端 dist/种子数据，一并打入安装包
+extraResources:
+  - from: resources/python
+    to: python
+  - from: resources/wheels
+    to: wheels
+  - from: ../app
+    to: app
+    filter:
+      - "**/*"
+      - "!frontend/node_modules/**"
+      - "!frontend/src/**"
+      - "!frontend/public/**"
+      - "!backend/data/**"
+      - "!backend/tests/**"
+      - "!backend/env.config.json"
+      - "!**/__pycache__/**"
+      - "!**/.pytest_cache/**"
+
+asar: true
+
+afterPack: scripts/after-pack.js
+
+mac:
+  target:
+    - dmg
+    - zip
+  category: public.app-category.education
+  icon: build/icon.png
+  extendInfo:
+    NSMicrophoneUsageDescription: 用于跟读、发音评分与语音陪练的录音识别。
+    NSHumanReadableCopyright: 耳界 EARVERSE
+  # 签名/公证：本地无证书时跳过（build.sh 设 CSC_IDENTITY_AUTO_DISCOVERY=false）；
+  # CI 中设置 CSC_LINK / APPLE_ID / APPLE_TEAM_ID 等 secrets 后自动签名+公证。
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  notarize: false
+
+win:
+  target:
+    - nsis
+  icon: build/icon.png
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+
+electronLanguages:
+  - en
+  - zh_CN

@@ -1,0 +1,55 @@
+# Gitee Go 工作流：在 Linux 上交叉构建 Windows 安装包（.exe）。
+#
+# ⚠️ 说明（重要）：
+# 1. Gitee Go 只提供 Linux runner，无法构建 macOS dmg —— dmg 必须在 macOS 上构建，
+#    请用 GitHub Actions（macos-14 runner）或本地 `desktop/scripts/build.sh`。
+# 2. Windows .exe 在 Linux 上通过 wine 交叉构建（electron-builder 官方支持）。
+# 3. 本配置为 Gitee Go 的 GitHub-Actions 兼容格式，如你的 Gitee Go 版本不同，
+#    可能需要微调（runner 标签 / 步骤语法）。
+name: build-windows
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  manual: true
+
+jobs:
+  build-win:
+    name: Windows (x64, Linux 交叉构建)
+    runs-on: linux
+    container:
+      image: electronuserland/builder:wine
+    steps:
+      - uses: checkout
+
+      - name: 构建前端
+        run: |
+          cd app/frontend
+          npm install && npm run build
+
+      - name: 构建 Windows 后端运行时
+        run: |
+          cd desktop
+          chmod +x scripts/build-backend-win-cross.sh
+          ./scripts/build-backend-win-cross.sh
+
+      - name: 安装桌面依赖
+        run: |
+          cd desktop
+          npm install
+
+      - name: 打包 Windows 安装器
+        run: |
+          cd desktop
+          npx electron-builder --win --publish never
+
+      - name: 上传产物
+        uses: upload-artifact
+        with:
+          name: earverse-windows-x64
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.blockmap

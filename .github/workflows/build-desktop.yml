@@ -1,0 +1,106 @@
+name: Build Desktop Installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: build-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-arm64:
+    name: macOS (arm64)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 构建前端
+        working-directory: app/frontend
+        run: |
+          npm ci || npm install
+          npm run build
+
+      - name: 构建后端运行时（便携 Python + wheels）
+        working-directory: desktop
+        run: ./scripts/build-backend.sh
+
+      - name: 安装桌面依赖
+        working-directory: desktop
+        run: npm ci || npm install
+
+      # 有 MAC_CERTIFICATE secret 时签名+公证，否则未签名（本地/试用可右键打开绕过 Gatekeeper）
+      - name: 打包
+        working-directory: desktop
+        env:
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$MAC_CERTIFICATE" ]; then
+            echo "$MAC_CERTIFICATE" | base64 --decode > certificate.p12
+            export CSC_LINK=certificate.p12
+            export CSC_KEY_PASSWORD="$MAC_CERTIFICATE_PASSWORD"
+            npx electron-builder --mac --publish never --config.mac.notarize=true
+          else
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            npx electron-builder --mac --publish never
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earverse-macos-arm64
+          path: |
+            desktop/release/*.dmg
+            desktop/release/*.zip
+          if-no-files-found: error
+
+  windows-x64:
+    name: Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 构建前端
+        working-directory: app/frontend
+        run: |
+          npm ci || npm install
+          npm run build
+        shell: bash
+
+      - name: 构建后端运行时（便携 Python + wheels）
+        working-directory: desktop
+        run: ./scripts/build-backend.ps1
+        shell: pwsh
+
+      - name: 安装桌面依赖
+        working-directory: desktop
+        run: npm ci || npm install
+        shell: bash
+
+      - name: 打包（NSIS 安装器）
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win --publish never
+        shell: bash
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earverse-windows-x64
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.blockmap
+          if-no-files-found: error

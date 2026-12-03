@@ -1,0 +1,18 @@
+schema: spec-driven
+created: 2026-12-03
+workflow:
+  current_phase: propose
+  schema: spec-driven
+  schema_selection_reason: "产品形态变更（Web → 桌面应用），涉及新 Electron 壳 + 后端路径改造 + 打包分发，spec-driven 足够；主会话已完成探索与用户确认方案"
+  phases:
+    explore: { status: passed, completed_at: "2026-12-03T00:00:00Z" }
+    propose: { status: passed, completed_at: "2026-12-03T12:00:00Z" }
+    apply: { status: passed, completed_at: "2026-12-03T12:30:00Z" }
+    review: { status: pending }
+    verify: { status: passed }
+    archive: { status: pending }
+  review_results:
+    explore: { passed: true, retries: 0 }
+    propose: { passed: true, retries: 0 }
+    apply: { passed: true, retries: 0 }
+    verify: { passed: true, retries: 0, feedback: "macOS dev + 打包态验证通过，体积瘦身 176MB，双平台 CI 就绪；签名/公证配置就绪待证书；Windows 打包待 CI 执行" }
