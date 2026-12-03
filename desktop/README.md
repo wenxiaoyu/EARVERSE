@@ -27,6 +27,8 @@ cd desktop
 - `earverse-macos-arm64`（dmg）
 - `earverse-windows-x64`（NSIS 安装器 exe）
 
+推 tag 时还会**自动创建 GitHub Release**（附 dmg + exe），用户在 `https://github.com/wenxiaoyu/EARVERSE/releases` 下载；手动触发（workflow_dispatch）则只出 Artifacts、不发布 Release。
+
 ### Gitee Go（Windows only）
 
 Gitee Go 仅提供 Linux runner，**无法构建 macOS dmg**；`.workflow/build-windows.yml` 在 Linux 上通过 wine 交叉构建 Windows .exe。
