@@ -135,12 +135,15 @@ def validate_items(data: dict | None, count: int) -> list[dict[str, Any]]:
 
 async def generate_items(llm, domain: str, count: int = 5,
                          goal: dict | None = None,
-                         focus_errors: list | None = None) -> tuple[list[dict[str, Any]], str]:
+                         focus_errors: list | None = None,
+                         novel_words: list[str] | None = None) -> tuple[list[dict[str, Any]], str]:
     """AI 生成朗读/跟读句；失败或为空回退固定素材。"""
     if llm is not None:
         try:
             text = await llm.chat(
-                prompts.pronunciation_items_messages(domain, count, goal=goal, focus_errors=focus_errors),
+                prompts.pronunciation_items_messages(domain, count, goal=goal,
+                                                     focus_errors=focus_errors,
+                                                     novel_words=novel_words),
                 temperature=0.8, max_tokens=900,
             )
             items = validate_items(prompts.parse_json_reply(text), count)

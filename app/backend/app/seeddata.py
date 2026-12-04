@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,9 @@ _FILES = {
     "scenarios": "scenarios.json",
     "cat_names": "cat-names.json",
     "recitations": "recitations.json",
+    "words": "words.json",
+    "roots": "roots.json",
+    "svgs": "svgs.json",
 }
 
 
@@ -55,6 +59,58 @@ def scenarios() -> list[dict]:
 
 def recitations() -> list[dict]:
     return load("recitations")
+
+
+def words() -> list[dict]:
+    return load("words")
+
+
+def roots() -> list[dict]:
+    return load("roots")
+
+
+@lru_cache(maxsize=None)
+def word_index() -> dict[str, dict]:
+    """word -> 单词详情。"""
+    return {str(w.get("word") or "").strip().lower(): w for w in words() if w.get("word")}
+
+
+@lru_cache(maxsize=None)
+def roots_index() -> dict[str, dict]:
+    """root -> 词根详情。"""
+    return {str(r.get("root") or "").strip().lower(): r for r in roots() if r.get("root")}
+
+
+@lru_cache(maxsize=None)
+def svg_index() -> dict[str, str]:
+    """word -> SVG 联想图代码。"""
+    data = load("svgs")
+    return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+
+@lru_cache(maxsize=None)
+def word_list_ordered() -> list[dict]:
+    """按词根家族顺序排列的完整词表（新词引入顺序）。
+
+    大家族优先、家族内高频优先、无词根词按频率排最后。
+    """
+    items = words()
+    by_root: dict[str, list[dict]] = defaultdict(list)
+    no_root: list[dict] = []
+    for w in items:
+        r = str(w.get("root") or "").strip().lower()
+        if r:
+            by_root[r].append(w)
+        else:
+            no_root.append(w)
+    def fam_key(ws):
+        return (-len(ws), min(int(x.get("freq") or 999999) for x in ws))
+    fams = sorted(by_root.values(), key=fam_key)
+    ordered: list[dict] = []
+    for fam in fams:
+        ordered.extend(sorted(fam, key=lambda x: int(x.get("freq") or 999999)))
+    ordered.extend(sorted(no_root, key=lambda x: int(x.get("freq") or 999999)))
+    return ordered
 
 
 def scenario_by_id(scenario_id: str) -> dict | None:

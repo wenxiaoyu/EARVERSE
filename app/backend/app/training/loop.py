@@ -130,6 +130,9 @@ def plan_focus(profile: dict[str, Any], domain: str, limit: int = 3) -> dict[str
     d = profile.get("domains", {}).get(domain, {})
     weak = models.weakest_hearing(d, limit=limit) if d else []
     deaf = models.deaf_words(d) if d else []
+    # 到期词：未掌握 + 最久没练 + 排除最近已推过的（否则会天天同一批）
+    due = models.due_words(d, exclude=models.recent_item_keys(profile, domain),
+                           limit=limit * 3) if d else []
     avoid = sorted(
         (d.get("avoidance") or {}).items(), key=lambda kv: kv[1].get("count", 0), reverse=True
     )[:limit]
@@ -137,6 +140,8 @@ def plan_focus(profile: dict[str, Any], domain: str, limit: int = 3) -> dict[str
         "hearing": [{"rule_id": w["rule_id"], "name": w.get("name", ""), "count": w.get("count", 0)}
                     for w in weak],
         "deaf_words": deaf[:limit * 3],
+        "due_words": due,
+        "mastered_words": models.mastered_words(d)[:limit * 3] if d else [],
         "avoided_skills": [{"skill_id": k, "count": v.get("count", 0)} for k, v in avoid],
         "ungraduated_skills": _ungraduated_skills(profile)[:limit],
     }

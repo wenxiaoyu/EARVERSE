@@ -3,6 +3,7 @@ import { api, onInflight } from "./api";
 import Assessment from "./views/Assessment";
 import Today from "./views/Today";
 import Recitation from "./views/Recitation";
+import Words from "./views/Words";
 import Scenario from "./views/Scenario";
 import Report from "./views/Report";
 import Settings from "./views/Settings";
@@ -13,12 +14,13 @@ import { stopMira } from "./voice";
 import NavIcon from "./components/NavIcon";
 import SceneDrawer, { type SceneGroup } from "./components/SceneDrawer";
 
-type Tab = "today" | "assess" | "recite" | "scenario" | "coach" | "report" | "settings" | "about";
+type Tab = "today" | "assess" | "recite" | "words" | "scenario" | "coach" | "report" | "settings" | "about";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "today", label: "今天" },
   { key: "assess", label: "测验" },
   { key: "recite", label: "背诵" },
+  { key: "words", label: "单词" },
   { key: "scenario", label: "实战" },
   { key: "report", label: "报告" },
   { key: "settings", label: "设置" },
@@ -186,6 +188,7 @@ export default function App() {
             <Assessment domain={domain} onConfirmed={() => { setConfirmed(true); setTab("today"); }} />
           )}
           {tab === "recite" && <Recitation domain={domain} />}
+          {tab === "words" && <Words />}
           {tab === "scenario" && <Scenario domain={domain} />}
           {tab === "coach" && <Coach domain={domain} onExit={() => setTab("today")} />}
           {tab === "report" && <Report domain={domain} />}

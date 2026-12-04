@@ -28,7 +28,8 @@ def test_hints_are_graded_and_hide_source():
     assert hints["0"] == []
     assert len(hints["1"]) == len(p["sentences"])
     assert len(hints["2"]) == len(p["sentences"])
-    assert set(hints.keys()) == {"0", "1", "2"}
+    assert set(hints.keys()) == {"0", "1", "2", "3"}
+    assert hints["3"] == []
     # L2 只给内容词，不能整句暴露
     assert hints["2"][0] != p["sentences"][0]
 
@@ -75,8 +76,10 @@ def test_score_partial_transcript_and_hint_penalty():
     assert 0.3 < s["coverage"] < 0.9
     assert s["independence"] == 50
     assert s["missed_chunks"]
-    # 旧数据/越界档位会被夹到 L2
-    assert r.score_attempt(p, half, hint=3, duration_ms=60000)["independence"] == 50
+    # L3 中文翻译：独立性 25
+    assert r.score_attempt(p, half, hint=3, duration_ms=60000)["independence"] == 25
+    # 越界档位会被夹到 L3
+    assert r.score_attempt(p, half, hint=99, duration_ms=60000)["independence"] == 25
     assert s["score"] < 95
 
 

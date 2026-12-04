@@ -62,17 +62,26 @@ def test_target_difficulty_low_when_many_deaf():
 
 
 def test_target_difficulty_from_feedback_low():
+    """低准确率（连续两天）→ 1 档。单次差评不再直接掉档（见 test_vocab_mastery）。"""
     p = m.empty_profile()
     d = m.ensure_domain(p, "work")
-    d["calibration"] = {"last_accuracy": 0.3}
+    d["calibration"] = {"last_accuracy": 0.3, "difficulty": 1}
     assert gen.target_difficulty(p, "work") == 1
 
 
 def test_target_difficulty_from_feedback_high():
     p = m.empty_profile()
     d = m.ensure_domain(p, "work")
-    d["calibration"] = {"last_accuracy": 0.95}
+    d["calibration"] = {"last_accuracy": 0.95, "difficulty": 3}
     assert gen.target_difficulty(p, "work") == 3
+
+
+def test_target_difficulty_ignores_legacy_single_sample():
+    """旧画像只有 last_accuracy、无按日历史：不能拿单次值断崖定档。"""
+    p = m.empty_profile()
+    d = m.ensure_domain(p, "work")
+    d["calibration"] = {"last_accuracy": 0.125}
+    assert gen.target_difficulty(p, "work") == 2
 
 
 def test_seed_items_respects_difficulty():

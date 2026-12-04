@@ -42,6 +42,8 @@ from .speech import edge_voices as speech_edge_voices
 from .speech import tts as speech_tts
 from .storage import ProfileStorage
 from .training import loop as training
+from .vocab import service as vocab
+from .vocab import ai as vocab_ai
 
 # 数据目录：桌面版通过 EARVERSE_DATA_DIR 外置到系统用户数据目录；
 # 未设置时回落 app/backend/data，与既有 Web 安装行为完全一致。
@@ -114,7 +116,11 @@ def _llm() -> LLMClient | None:
 
 
 def _profile(domain: str | None = None) -> dict[str, Any]:
-    return storage.load_or_create("default")
+    profile = storage.load_or_create("default")
+    # 一次性把历史练习证据回灌掌握度（幂等，靠 vocab_backfill_at 打标）
+    if models.migrate_vocab_evidence(profile):
+        storage.save(profile)
+    return profile
 
 
 # ---------------------------------------------------------------- 基础
@@ -333,8 +339,11 @@ async def pronunciation_items(domain: str = "work", count: int = 5):
     profile = _profile()
     goal = _goal_for_today(profile, domain)
     focus_errors = models.recent_pron_issues(profile, domain)
+    novel_count = generation.split_review_new(count)[1]
+    novel = await _novel_words(profile, domain, novel_count)
     items, source = await pronunciation.generate_items(_llm(), domain, count, goal=goal,
-                                                       focus_errors=focus_errors)
+                                                       focus_errors=focus_errors,
+                                                       novel_words=[str(w.get("w") or "") for w in novel])
     return {"items": items, "source": source, "audio_ready": bool(cfg.audio.base_url and cfg.audio.api_key)}
 
 
@@ -406,7 +415,10 @@ def _goal_from_assessment(result: dict[str, Any], profile: dict[str, Any],
                           domain: str) -> dict[str, Any]:
     """把首次测验/复测结果沉淀成「明日目标」。"""
     focus = training.plan_focus(profile, domain)
-    words = [w for w, st in (result.get("vocab") or {}).items() if st == "deaf"][:5]
+    d = models.ensure_domain(profile, domain)
+    # 优先用到期词（未掌握 + 最久没练），而不是固定前 5 个哑巴词
+    words = models.due_words(d, limit=5) or [w for w, st in (result.get("vocab") or {}).items()
+                                             if st == "deaf"][:5]
     hearing = []
     for b in (result.get("blind_spots") or []):
         rid = b.get("rule") if isinstance(b, dict) else str(b)
@@ -432,9 +444,22 @@ def _goal_for_today(profile: dict[str, Any], domain: str) -> dict[str, Any]:
                 "skills": [], "source": "assess", "for_date": models.local_date(0)}
     g = models.get_today_goal(profile, domain)
     if g:
-        return g
+        # 目标可能已经过期：昨天复盘的词今天已经掌握了 → 不再锁着它，重新按到期词算。
+        goal_words = [str(w) for w in (g.get("words") or [])]
+        if not goal_words:
+            return g
+        vocab = models.ensure_domain(profile, domain).get("vocab") or {}
+        pending = [w for w in goal_words if not models.is_vocab_mastered(vocab.get(w) or {})]
+        if pending:
+            return g if pending == goal_words else {**g, "words": pending}
+        # 目标词全已掌握：落到下面的规则分支，按最新到期词重算目标
     focus = training.plan_focus(profile, domain)
-    words = [str(w) for w in (focus.get("deaf_words") or [])][:5]
+    # due_words 为空是合法结果（都已掌握 / 最近刚练过），不能回退到 deaf_words，
+    # 否则刚刚练过的哑巴词会被马上又锁进目标。
+    focus_words = focus.get("due_words")
+    if focus_words is None:
+        focus_words = focus.get("deaf_words") or []
+    words = [str(w) for w in focus_words][:5]
     hearing = [(w.get("name") or w["rule_id"]) for w in (focus.get("hearing") or [])][:2]
     skills = (focus.get("ungraduated_skills") or [])[:2]
     parts = []
@@ -447,6 +472,24 @@ def _goal_for_today(profile: dict[str, Any], domain: str) -> dict[str, Any]:
     text = " + ".join(parts) if parts else "先复习再实战，把一件事办成"
     return {"text": text, "kind": "rules", "words": words, "hearing": hearing,
             "skills": skills, "source": "rules", "for_date": models.local_date(0)}
+
+
+async def _novel_words(profile: dict[str, Any], domain: str, count: int,
+                       difficulty: int | None = None) -> list[dict[str, Any]]:
+    """为某场景生成新词块（LLM 生成，无种子兜底），并记入展示窗口避免次日重推。"""
+    d = profile.get("domains", {}).get(domain, {})
+    avoid = models.recent_item_keys(profile, domain)
+    mastered = set(models.mastered_words(d)) if d else set()
+    if difficulty is None:
+        difficulty = generation.target_difficulty(profile, domain)
+    words = await generation.generate_novel_words(
+        _llm(), domain, difficulty, count,
+        vocab=(d.get("vocab") or {}), avoid=avoid, mastered=mastered,
+    )
+    if words:
+        models.record_shown_items(profile, domain, words)
+        storage.save(profile)
+    return words
 
 
 @app.get("/api/plan")
@@ -473,9 +516,9 @@ async def training_result(request: Request):
                                 r.get("text", ""), detail=r.get("detail", ""),
                                 source="training")
     summary = training.summarize_day(results)
-    # 用户反馈校准 + 每日历史（供报告 7 天趋势）
+    # 用户反馈校准（平滑 + 滞后，避免单次崩盘断崖掉档） + 每日历史（供报告 7 天趋势）
     d = models.ensure_domain(profile, domain)
-    d["calibration"] = {"last_accuracy": summary["accuracy"], "at": models.now_iso()}
+    models.record_accuracy(profile, domain, summary["accuracy"], total=summary["total"])
     hist = d.setdefault("history", [])
     hist.append({
         "date": models.local_date(0),
@@ -644,11 +687,17 @@ async def training_record(request: Request):
     profile = _profile()
     key = str(body.get("item_key") or body.get("text") or "")
     correct = bool(body.get("correct"))
+    text = str(body.get("text") or "")
     if key:
         models.record_daily_listening(profile, domain, key, correct,
-                                      text=str(body.get("text") or ""),
+                                      text=text,
                                       detail=str(body.get("detail") or ""),
                                       difficulty=int(body.get("difficulty") or 2))
+    # 掌握度闭环：练习结果必须回写 vocab，否则「练对了还天天推」
+    if text:
+        models.observe_vocab_practice(profile, domain, text, correct,
+                                      reaction_ms=body.get("reaction_ms"),
+                                      source="training")
     if not correct:
         models.record_error(profile, domain, body.get("kind", "listening"),
                             body.get("text", ""), detail=body.get("detail", ""),
@@ -713,10 +762,14 @@ async def daily_recap(request: Request):
 
     # 把 AI 复盘的「明日计划」落成结构化今日目标（供明天使用）
     focus = training.plan_focus(profile, domain)
+    # 明日目标取「到期词」（未掌握 + 最久没练 + 排除最近已推的），
+    # 而不是固定前 5 个哑巴词——否则天天同一批词。
+    due = models.due_words(d, exclude=models.recent_item_keys(profile, domain), limit=5)
     next_goal = {
         "text": str(diagnosis.get("tomorrow_plan") or diagnosis.get("why") or "补今天的薄弱点")[:40],
         "kind": "recap",
-        "words": [str(w) for w in (excerpt.get("deaf_words") or [])][:5],
+        # 到期词为空时目标词也给空（交给生成器开新话题），不要回退到刚练过的哑巴词
+        "words": due,
         "hearing": [(w.get("name") or w["rule_id"]) for w in (excerpt.get("weak_hearing") or [])][:2],
         "skills": (focus.get("ungraduated_skills") or [])[:2],
         "source": "recap",
@@ -726,7 +779,7 @@ async def daily_recap(request: Request):
     models.set_goal(profile, domain, next_goal)
 
     acc = (correct_n / len(listening)) if listening else 0
-    d["calibration"] = {"last_accuracy": acc, "at": models.now_iso()}
+    models.record_accuracy(profile, domain, acc, total=len(listening))
     hist = d.setdefault("history", [])
     if not hist or hist[-1].get("date") != day:
         hist.append({"date": day, "accuracy": round(acc, 3), "total": len(listening)})
@@ -823,9 +876,11 @@ async def recitation_today(domain: str = "work"):
     if not passage:
         goal = _goal_for_today(profile, domain)
         titles = [a.get("title", "") for a in storage.list_attempts(domain, 5)]
+        novel = await _novel_words(profile, domain, 3)
         passage = await recitation.generate_passage(
             _llm(), domain, level, _recitation_excerpt(profile, domain),
             goal=goal, avoid_titles=titles, kind="daily",
+            novel_words=[str(w.get("w") or "") for w in novel],
         )
         passage["date"] = day
         storage.save_recitation(passage)
@@ -850,9 +905,11 @@ async def recitation_generate(request: Request):
     profile = _profile()
     level = models.recitation_level(profile, domain)
     titles = [a.get("title", "") for a in storage.list_attempts(domain, 5)]
+    novel = await _novel_words(profile, domain, 3)
     passage = await recitation.generate_passage(
         _llm(), domain, level, _recitation_excerpt(profile, domain),
         goal=_goal_for_today(profile, domain), avoid_titles=titles, kind="manual",
+        novel_words=[str(w.get("w") or "") for w in novel],
     )
     storage.save_recitation(passage)
     return {"passage": _recitation_public(passage), "level": level}
@@ -985,6 +1042,110 @@ def recitation_audio(aid: str):
     return FileResponse(str(path), media_type="audio/wav", filename=f"{aid}.wav")
 
 
+# ---------------------------------------------------------------- 单词记忆
+
+@app.get("/api/words/plan")
+def words_plan():
+    profile = _profile()
+    return vocab.plan(profile)
+
+
+@app.post("/api/words/review")
+async def words_review(request: Request):
+    body = await request.json()
+    profile = _profile()
+    try:
+        result = vocab.review(profile, body.get("word", ""), body.get("rating", ""))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    storage.save(profile)
+    return result
+
+
+@app.get("/api/words/roots")
+def words_roots():
+    return {"roots": vocab.roots_list()}
+
+
+@app.get("/api/words/roots/{root}")
+def words_root_detail(root: str):
+    d = vocab.root_detail(root)
+    if not d:
+        return JSONResponse({"error": "词根不存在"}, status_code=404)
+    return d
+
+
+@app.get("/api/words/stats")
+def words_stats():
+    profile = _profile()
+    return vocab.stats(profile)
+
+
+@app.get("/api/words/list")
+def words_list_endpoint(status: str = "all"):
+    if status not in ("all", "unlearned", "mastered", "reviewing"):
+        return JSONResponse({"error": "非法状态"}, status_code=400)
+    profile = _profile()
+    return {"items": vocab.words_list(profile, status)}
+
+
+@app.get("/api/words/roots/{root}/lecture")
+async def words_root_lecture(root: str):
+    d = vocab.root_detail(root)
+    if not d:
+        return JSONResponse({"error": "词根不存在"}, status_code=404)
+    text = await vocab_ai.root_lecture(_llm(), d["root"], d["meaning"], d["family"])
+    return {"text": text or ""}
+
+
+@app.get("/api/words/{word}/context")
+async def words_context(word: str):
+    entry = vocab.word_detail(word)
+    if not entry:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    text = await vocab_ai.context_card(_llm(), entry)
+    return {"text": text or ""}
+
+
+@app.get("/api/words/{word}/manbo")
+async def words_manbo(word: str):
+    entry = vocab.word_detail(word)
+    if not entry:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    text = await vocab_ai.manbo_explain(_llm(), entry)
+    return {"text": text or ""}
+
+
+@app.get("/api/words/{word}/hook")
+async def words_hook(word: str, lapses: int = 2):
+    entry = vocab.word_detail(word)
+    if not entry:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    text = await vocab_ai.memory_hook(_llm(), entry, lapses)
+    return {"text": text or ""}
+
+
+@app.get("/api/words/{word}/quiz")
+async def words_quiz(word: str, type: str = "en2zh"):
+    entry = vocab.word_detail(word)
+    if not entry:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    if type not in ("en2zh", "zh2en", "listen", "spell"):
+        return JSONResponse({"error": "非法题型"}, status_code=400)
+    quiz = await vocab_ai.generate_quiz(_llm(), entry, seeddata.words(), type)
+    if not quiz:
+        return JSONResponse({"error": "出题失败"}, status_code=500)
+    return quiz
+
+
+@app.get("/api/words/{word}")
+def words_word(word: str):
+    d = vocab.word_detail(word)
+    if not d:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    return d
+
+
 # ---------------------------------------------------------------- 场景实战
 
 @app.get("/api/scenarios")
@@ -1023,6 +1184,9 @@ async def scenario_hint(request: Request):
     domain = sess.get("domain", "work")
     profile = _profile()
     focus = training.plan_focus(profile, domain, limit=2)
+    novel = await _novel_words(profile, domain, 3)
+    if novel:
+        focus["new_words"] = [str(w.get("w") or "") for w in novel]
     history = [{"role": t.get("role"), "text": t.get("text")}
                for t in (sess.get("history") or [])[-6:]]
     llm = _llm()
@@ -1130,13 +1294,23 @@ async def generate(request: Request):
     domain = body.get("domain", "work")
     profile = _profile()
     d = profile.get("domains", {}).get(domain, {})
+    count = int(body.get("count", 10) or 10)
+    avoid = models.recent_item_keys(profile, domain)
+    mastered = models.mastered_words(d) if d else []
     excerpt = {"weak_hearing": models.weakest_hearing(d),
                "deaf_words": models.deaf_words(d),
+               "due_words": models.due_words(d, exclude=avoid, limit=6) if d else [],
+               "avoid_words": sorted(avoid)[:40],
+               "mastered_words": mastered[:40],
                "target_difficulty": generation.target_difficulty(profile, domain),
-               "today_goal": _goal_for_today(profile, domain)}
+               "today_goal": _goal_for_today(profile, domain),
+               "vocab": d.get("vocab") or {}}
     items = await generation.generate_items(_llm(), domain, excerpt,
                                              kind=body.get("kind", "cards"),
-                                             count=body.get("count", 10))
+                                             count=count)
+    # 记录本次展示，供未来 N 天去重（否则同一批词会天天重推）
+    models.record_shown_items(profile, domain, items)
+    storage.save(profile)
     return {"items": items}
 
 

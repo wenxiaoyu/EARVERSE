@@ -1,0 +1,1209 @@
+[
+  {
+    "root": "sta",
+    "meaning": "站",
+    "family": [
+      "assist",
+      "assistance",
+      "assistant",
+      "constitutes",
+      "distance",
+      "est",
+      "established",
+      "estate",
+      "existing",
+      "industries",
+      "insist",
+      "install",
+      "installation",
+      "installed",
+      "installment",
+      "instance",
+      "instant",
+      "institute",
+      "institutions",
+      "interests",
+      "persist",
+      "stage",
+      "stand",
+      "standard",
+      "standards",
+      "standing",
+      "standup",
+      "stars",
+      "state",
+      "stated",
+      "statement",
+      "statements",
+      "states",
+      "static",
+      "station",
+      "stations",
+      "statistics",
+      "stats",
+      "status",
+      "stop",
+      "storage",
+      "system",
+      "understand",
+      "understanding"
+    ],
+    "examples": "understand(理解) / install(安装) / standup(站会；每日例会) / station(车站) / stop(车站；停止) / stand(站立；站)"
+  },
+  {
+    "root": "vid",
+    "meaning": "看",
+    "family": [
+      "advice",
+      "advisor",
+      "division",
+      "evidence",
+      "individual",
+      "individuals",
+      "interview",
+      "invoice",
+      "overview",
+      "preview",
+      "provide",
+      "provided",
+      "providers",
+      "provides",
+      "providing",
+      "provision",
+      "provisions",
+      "review",
+      "reviewed",
+      "reviews",
+      "revise",
+      "revised",
+      "see",
+      "seeing",
+      "seen",
+      "supervise",
+      "television",
+      "video",
+      "videos",
+      "view",
+      "viewed",
+      "viewing",
+      "views",
+      "vision",
+      "visitors"
+    ],
+    "examples": "review(审阅；回顾) / see(看见；明白) / overview(概览，总览) / revise(修改，修订) / supervise(监督，指导) / interview(面试；采访)"
+  },
+  {
+    "root": "fac",
+    "meaning": "做",
+    "family": [
+      "benefit",
+      "benefits",
+      "certificate",
+      "certification",
+      "classifieds",
+      "counterfeit",
+      "dissatisfied",
+      "do",
+      "effect",
+      "effective",
+      "facilitate",
+      "facilities",
+      "facility",
+      "fact",
+      "factor",
+      "factory",
+      "facts",
+      "faculty",
+      "fashion",
+      "featured",
+      "fiction",
+      "function",
+      "interface",
+      "make",
+      "office",
+      "officials",
+      "professional",
+      "professionals",
+      "qualification",
+      "satisfy",
+      "surface"
+    ],
+    "examples": "do(做；干) / make(做；使) / office(办公室) / qualification(资格；资历) / professional(专业的；职业的；专业人士) / function(功能；起作用)"
+  },
+  {
+    "root": "pos",
+    "meaning": "放",
+    "family": [
+      "component",
+      "components",
+      "deposit",
+      "exposure",
+      "oppose",
+      "position",
+      "positions",
+      "positive",
+      "possible",
+      "post",
+      "posted",
+      "poster",
+      "posters",
+      "posting",
+      "posts",
+      "proposal",
+      "propose",
+      "proposed",
+      "purpose",
+      "purposes",
+      "put",
+      "replace",
+      "site"
+    ],
+    "examples": "possible(可能的) / propose(提议) / deposit(定金；押金) / site(地点；网站) / post(邮寄；邮政；职位) / posted(发布的；邮寄的)"
+  },
+  {
+    "root": "man",
+    "meaning": "手",
+    "family": [
+      "administration",
+      "administrator",
+      "chairman",
+      "command",
+      "hand",
+      "handle",
+      "handling",
+      "handoff",
+      "main",
+      "man",
+      "manage",
+      "managed",
+      "management",
+      "manager",
+      "manner",
+      "manual",
+      "manufacturer",
+      "manufacturers",
+      "manufacturing",
+      "permanent",
+      "recommend",
+      "use"
+    ],
+    "examples": "use(使用) / manager(经理) / handle(处理；应对) / recommend(推荐) / management(管理；管理层) / man(男人；人)"
+  },
+  {
+    "root": "port",
+    "meaning": "运带",
+    "family": [
+      "airport",
+      "import",
+      "importance",
+      "important",
+      "opportunities",
+      "passport",
+      "port",
+      "portable",
+      "portal",
+      "portfolio",
+      "report",
+      "reported",
+      "reporting",
+      "reports",
+      "sport",
+      "sports",
+      "support",
+      "supported",
+      "supports",
+      "transport",
+      "transportation"
+    ],
+    "examples": "report(报告；汇报) / support(支持) / important(重要的) / passport(护照) / airport(机场) / sports(体育运动)"
+  },
+  {
+    "root": "ten",
+    "meaning": "持有",
+    "family": [
+      "contain",
+      "contained",
+      "containing",
+      "contains",
+      "content",
+      "contents",
+      "continue",
+      "continued",
+      "entertainment",
+      "keep",
+      "leaseholder",
+      "maintain",
+      "maintained",
+      "maintenance",
+      "obtain",
+      "obtained",
+      "potential",
+      "retain",
+      "ten",
+      "tenant"
+    ],
+    "examples": "keep(保持；留着) / retain(留住；保留) / tenant(房客；租户) / leaseholder(租约持有人) / content(内容；目录) / entertainment(娱乐；消遣)"
+  },
+  {
+    "root": "act",
+    "meaning": "做",
+    "family": [
+      "act",
+      "action",
+      "actions",
+      "active",
+      "activities",
+      "activity",
+      "actual",
+      "actually",
+      "agencies",
+      "agency",
+      "agenda",
+      "agent",
+      "agents",
+      "attitude",
+      "contact",
+      "exactly",
+      "integrated",
+      "interactive",
+      "transaction"
+    ],
+    "examples": "agenda(议程) / action(行动；措施) / act(行动；表演；法案) / activities(活动（activity 的复数）) / active(积极的；活跃的) / agency(代理机构；能动性)"
+  },
+  {
+    "root": "duc",
+    "meaning": "引导",
+    "family": [
+      "conduct",
+      "direct",
+      "document",
+      "education",
+      "educational",
+      "give",
+      "introduce",
+      "introduced",
+      "introduction",
+      "produce",
+      "produced",
+      "product",
+      "production",
+      "products",
+      "reduce",
+      "reduced",
+      "reduction"
+    ],
+    "examples": "give(给) / document(文件；记录) / direct(指导；指挥) / conduct(主持；进行) / products(产品（复数）) / education(教育)"
+  },
+  {
+    "root": "sign",
+    "meaning": "标记",
+    "family": [
+      "assign",
+      "design",
+      "designated",
+      "designed",
+      "designer",
+      "designs",
+      "mark",
+      "sign",
+      "signal",
+      "signature",
+      "signed",
+      "significant",
+      "signoff",
+      "signs",
+      "trademark",
+      "trademarks"
+    ],
+    "examples": "sign(签署；签字) / assign(指派，分派) / signal(信号) / signoff(最终确认；签字放行) / design(设计；图案) / mark(标记；分数；做记号)"
+  },
+  {
+    "root": "spect",
+    "meaning": "看",
+    "family": [
+      "aspects",
+      "despite",
+      "expect",
+      "expected",
+      "inspect",
+      "look",
+      "regarding",
+      "respect",
+      "respective",
+      "scope",
+      "show",
+      "spacious",
+      "special",
+      "spicy",
+      "theory",
+      "watch"
+    ],
+    "examples": "look(看；显得) / show(展示；表明) / watch(观看；手表) / respect(尊重) / expect(期望；预计) / inspect(检查；查看)"
+  },
+  {
+    "root": "cap",
+    "meaning": "拿",
+    "family": [
+      "account",
+      "capacity",
+      "capital",
+      "comprehensive",
+      "escape",
+      "find",
+      "get",
+      "have",
+      "participants",
+      "participation",
+      "principal",
+      "principles",
+      "recap",
+      "recap-note",
+      "take"
+    ],
+    "examples": "have(有；吃) / get(得到；变得) / take(拿；带) / find(找到；发现) / account(账户) / comprehensive(全面的；综合的)"
+  },
+  {
+    "root": "fin",
+    "meaning": "结束",
+    "family": [
+      "define",
+      "defined",
+      "definition",
+      "determine",
+      "determined",
+      "final",
+      "finalize",
+      "finally",
+      "finance",
+      "financial",
+      "fine",
+      "finish",
+      "finished",
+      "terminal",
+      "terminate"
+    ],
+    "examples": "finish(完成) / final(最终的) / finalize(最终确定) / terminal(航站楼) / terminate(终止) / financial(财政的；金融的)"
+  },
+  {
+    "root": "mov",
+    "meaning": "动",
+    "family": [
+      "mobile",
+      "moment",
+      "motion",
+      "motivate",
+      "move",
+      "moved",
+      "movement",
+      "movie",
+      "movies",
+      "moving",
+      "promote",
+      "promotion",
+      "removal",
+      "remove",
+      "removed"
+    ],
+    "examples": "motivate(激励；激发) / promote(晋升；推广) / move(移动；挪动) / movies(电影（复数）) / motion(运动；提议) / movement(运动；移动)"
+  },
+  {
+    "root": "part",
+    "meaning": "部分",
+    "family": [
+      "apartment",
+      "apartments",
+      "depart",
+      "department",
+      "departments",
+      "departure",
+      "part",
+      "particular",
+      "particularly",
+      "parties",
+      "partner",
+      "partners",
+      "partnership",
+      "parts",
+      "party"
+    ],
+    "examples": "partner(合作伙伴) / department(部门) / depart(出发；离开) / departure(出发；离港) / apartment(公寓) / party(聚会)"
+  },
+  {
+    "root": "fer",
+    "meaning": "带",
+    "family": [
+      "bring",
+      "comfort",
+      "conference",
+      "difference",
+      "different",
+      "offer",
+      "offered",
+      "offering",
+      "offers",
+      "refer",
+      "reference",
+      "references",
+      "referred",
+      "transfer"
+    ],
+    "examples": "bring(带来) / offer(提供；提议) / transfer(转接（电话）) / reference(推荐人；参考) / different(不同的) / offers(提供；报价（第三人称单数）)"
+  },
+  {
+    "root": "form",
+    "meaning": "形状",
+    "family": [
+      "configuration",
+      "form",
+      "formal",
+      "format",
+      "forms",
+      "framework",
+      "info",
+      "inform",
+      "information",
+      "informed",
+      "perform",
+      "performance",
+      "performed",
+      "platform"
+    ],
+    "examples": "inform(告知) / platform(站台；月台) / form(表格) / formal(正式的) / information(信息；资料) / info(信息；资料)"
+  },
+  {
+    "root": "ven",
+    "meaning": "来",
+    "family": [
+      "adventure",
+      "avenue",
+      "become",
+      "come",
+      "convenience",
+      "convenient",
+      "convention",
+      "event",
+      "events",
+      "income",
+      "newcomer",
+      "prevent",
+      "prevention",
+      "revenue"
+    ],
+    "examples": "convenient(方便的) / convenience(方便) / event(活动；事件) / avenue(大街；途径) / adventure(冒险；奇遇) / revenue(收入，税收)"
+  },
+  {
+    "root": "ced",
+    "meaning": "走",
+    "family": [
+      "concession",
+      "decide",
+      "decided",
+      "go",
+      "procedure",
+      "procedures",
+      "proceed",
+      "process",
+      "processes",
+      "session",
+      "success"
+    ],
+    "examples": "go(去；走) / decide(决定) / success(成功) / session(会议；一段时间) / procedures(程序；手续) / processes(过程（复数）；处理（动词三单）)"
+  },
+  {
+    "root": "ject",
+    "meaning": "投",
+    "family": [
+      "injection",
+      "jet",
+      "object",
+      "objective",
+      "objectives",
+      "objects",
+      "project",
+      "projects",
+      "reject",
+      "subject",
+      "subjects"
+    ],
+    "examples": "project(项目) / objective(目标；客观的) / reject(拒绝；驳回) / jet(喷气式飞机) / injection(注射) / subject(主题；科目；使遭受)"
+  },
+  {
+    "root": "lect",
+    "meaning": "选读",
+    "family": [
+      "colleague",
+      "collectibles",
+      "collection",
+      "election",
+      "eligible",
+      "intelligence",
+      "legislation",
+      "reading",
+      "select",
+      "selected",
+      "selection"
+    ],
+    "examples": "colleague(同事) / select(挑选；选择) / collection(收藏品；收集) / reading(阅读；读物) / selection(选择；挑选) / selected(被挑选的；精选的)"
+  },
+  {
+    "root": "sent",
+    "meaning": "感觉",
+    "family": [
+      "consensus",
+      "feel",
+      "mean",
+      "present",
+      "presentation",
+      "presented",
+      "represent",
+      "responsibility",
+      "responsible",
+      "sent",
+      "think"
+    ],
+    "examples": "think(想；认为) / feel(感觉；觉得) / mean(意思是；意味着) / present(展示；介绍) / responsible(负责的) / presentation(演示；陈述)"
+  },
+  {
+    "root": "tract",
+    "meaning": "拉",
+    "family": [
+      "abstract",
+      "contacts",
+      "contract",
+      "overdraft",
+      "track",
+      "trackback",
+      "train",
+      "training",
+      "treatment",
+      "withdraw"
+    ],
+    "examples": "train(培训) / contract(合同) / track(跟踪；进展) / withdraw(取款；撤回) / overdraft(透支) / training(训练；培训)"
+  },
+  {
+    "root": "cept",
+    "meaning": "拿",
+    "family": [
+      "accept",
+      "acceptance",
+      "accepted",
+      "concept",
+      "except",
+      "receive",
+      "received",
+      "reception",
+      "unacceptable"
+    ],
+    "examples": "receive(收到) / accept(接受) / reception(接待处；接收) / unacceptable(不可接受的) / received(收到（receive 的过去式/过去分词）) / except(除…之外；不包括)"
+  },
+  {
+    "root": "gen",
+    "meaning": "生",
+    "family": [
+      "engine",
+      "engineering",
+      "gene",
+      "general",
+      "generally",
+      "generated",
+      "generation",
+      "origin",
+      "original"
+    ],
+    "examples": "original(正品的；原始的) / general(一般的；将军) / engineering(工程；工程学) / engine(发动机；引擎) / generally(通常；一般地) / generation(一代人；产生)"
+  },
+  {
+    "root": "mit",
+    "meaning": "送",
+    "family": [
+      "commission",
+      "commit",
+      "committee",
+      "message",
+      "messages",
+      "permit",
+      "send",
+      "submit",
+      "submitted"
+    ],
+    "examples": "submit(提交) / send(发送) / commit(承诺；投入) / permit(允许；许可证) / committee(委员会) / message(留言；消息)"
+  },
+  {
+    "root": "quest",
+    "meaning": "问",
+    "family": [
+      "faqs",
+      "query",
+      "question",
+      "questions",
+      "request",
+      "requests",
+      "require",
+      "required",
+      "requires"
+    ],
+    "examples": "question(问题；提问) / request(请求) / require(需要；要求) / required(必需的，规定的；需要（require 的过去式）) / questions(问题；疑问) / requires(需要；要求（require 的第三人称单数）)"
+  },
+  {
+    "root": "vert",
+    "meaning": "转",
+    "family": [
+      "advertise",
+      "advertisement",
+      "advertising",
+      "conversation",
+      "conversion",
+      "return",
+      "turn",
+      "universal",
+      "version"
+    ],
+    "examples": "conversation(谈话；通话交谈) / return(回（电话）；返回) / advertising(广告业；做广告) / advertise(做广告；宣传) / advertisement(广告) / turn(转；变成)"
+  },
+  {
+    "root": "cord",
+    "meaning": "心",
+    "family": [
+      "according",
+      "core",
+      "encourage",
+      "heart",
+      "record",
+      "recorded",
+      "recording",
+      "records"
+    ],
+    "examples": "record(记录；记录) / encourage(鼓励) / heart(心脏) / records(记录；档案（复数）；唱片) / according(根据，按照) / core(核心；果核)"
+  },
+  {
+    "root": "dict",
+    "meaning": "说",
+    "family": [
+      "condition",
+      "conditions",
+      "dedicated",
+      "dictionary",
+      "directory",
+      "doctor",
+      "say",
+      "tell"
+    ],
+    "examples": "say(说) / tell(告诉) / condition(条件) / doctor(医生) / directory(目录；名录) / conditions(条件；状况（复数）)"
+  },
+  {
+    "root": "sci",
+    "meaning": "知",
+    "family": [
+      "decision",
+      "knew",
+      "know",
+      "notice",
+      "recognize",
+      "science",
+      "sciences",
+      "scientific"
+    ],
+    "examples": "know(知道；认识) / recognize(认可；表彰) / notice(通知；注意) / science(科学) / decision(决定；决策) / sciences(科学（复数）)"
+  },
+  {
+    "root": "spec",
+    "meaning": "看",
+    "family": [
+      "especially",
+      "specials",
+      "species",
+      "specific",
+      "specifically",
+      "specifications",
+      "specified",
+      "specs"
+    ],
+    "examples": "specific(具体的；特定的) / especially(尤其；特别) / specified(指定的；明确说明的) / species(物种) / specifications(规格；详细说明（复数）) / specials(特价品；特色菜（复数）)"
+  },
+  {
+    "root": "struct",
+    "meaning": "建造",
+    "family": [
+      "build",
+      "construction",
+      "industrial",
+      "infrastructure",
+      "instruct",
+      "instructions",
+      "instruments",
+      "structure"
+    ],
+    "examples": "instruct(指示；指导) / construction(建造；建筑) / build(建造；建立) / structure(结构；构造) / industrial(工业的；产业的) / instructions(说明；指示)"
+  },
+  {
+    "root": "val",
+    "meaning": "价值",
+    "family": [
+      "approval",
+      "availability",
+      "available",
+      "evaluate",
+      "evaluation",
+      "valid",
+      "value",
+      "values"
+    ],
+    "examples": "value(价值) / available(有空的；可用的) / evaluate(评估) / availability(可用性；可获得性) / values(价值观；价值（复数）) / valid(有效的；正当的)"
+  },
+  {
+    "root": "clud",
+    "meaning": "关",
+    "family": [
+      "close",
+      "conclusion",
+      "exclusive",
+      "include",
+      "included",
+      "includes",
+      "including"
+    ],
+    "examples": "conclusion(结论) / include(包含) / close(关闭) / includes(包括；包含) / including(包括；包含) / included(包括在内的)"
+  },
+  {
+    "root": "cur",
+    "meaning": "跑",
+    "family": [
+      "course",
+      "courses",
+      "currency",
+      "current",
+      "currently",
+      "search",
+      "secure"
+    ],
+    "examples": "search(搜索；搜寻) / current(当前的；水流/电流) / currently(目前；当前) / courses(课程（复数）；进程) / currency(货币) / secure(安全的；担保)"
+  },
+  {
+    "root": "grad",
+    "meaning": "步",
+    "family": [
+      "congress",
+      "degree",
+      "degrees",
+      "grade",
+      "graduate",
+      "progress",
+      "upgrade"
+    ],
+    "examples": "graduate(毕业生；毕业) / degree(学位；程度) / grade(等级；成绩；年级) / congress(国会；代表大会) / upgrade(升级；提升) / progress(进展)"
+  },
+  {
+    "root": "graph",
+    "meaning": "写画",
+    "family": [
+      "graphic",
+      "graphics",
+      "photography",
+      "program",
+      "programme",
+      "programming",
+      "programs"
+    ],
+    "examples": "programs(节目；程序；项目（复数）) / programme(节目；计划；程序) / programming(编程；程序设计) / graphic(图形的；生动的) / program(节目；程序；计划) / photography(摄影；摄影术)"
+  },
+  {
+    "root": "loc",
+    "meaning": "地方",
+    "family": [
+      "allocate",
+      "local",
+      "located",
+      "location",
+      "locations",
+      "places",
+      "topics"
+    ],
+    "examples": "allocate(分配) / location(位置；地段) / local(当地的；本地的) / topics(话题（复数）) / located(位于；坐落于) / locations(地点；位置（复数）)"
+  },
+  {
+    "root": "log",
+    "meaning": "说",
+    "family": [
+      "catalog",
+      "log",
+      "logged",
+      "login",
+      "logo",
+      "technologies",
+      "technology"
+    ],
+    "examples": "technology(技术；科技) / login(登录；登录名) / log(日志；记录) / logo(标志；徽标) / technologies(技术；科技（复数）) / catalog(目录；产品册)"
+  },
+  {
+    "root": "nat",
+    "meaning": "生",
+    "family": [
+      "international",
+      "nation",
+      "national",
+      "nations",
+      "native",
+      "natural",
+      "nature"
+    ],
+    "examples": "international(国际的) / national(国家的；全国的) / natural(自然的；天生的) / nature(自然；本性) / nation(国家；民族) / native(本地的；土生土长的)"
+  },
+  {
+    "root": "nov",
+    "meaning": "新",
+    "family": [
+      "new",
+      "news",
+      "newsletter",
+      "nov",
+      "november",
+      "recent",
+      "renew"
+    ],
+    "examples": "renew(续租；更新) / new(新的) / news(新闻；消息) / november(十一月) / recent(最近的；近来的) / nov(十一月（缩写）)"
+  },
+  {
+    "root": "via",
+    "meaning": "路",
+    "family": [
+      "previous",
+      "previously",
+      "subway",
+      "vehicle",
+      "via",
+      "way",
+      "ways"
+    ],
+    "examples": "subway(地铁) / way(方式；道路) / previous(以前的；先前的) / via(经由；通过) / ways(方法；道路（复数）) / vehicle(车辆，交通工具；手段)"
+  },
+  {
+    "root": "aud",
+    "meaning": "听",
+    "family": [
+      "audio",
+      "hear",
+      "heard",
+      "hearing",
+      "listen",
+      "sounds"
+    ],
+    "examples": "hear(听见) / listen(听；倾听) / audio(音频的；声音的) / heard(听见了（hear 的过去式/过去分词）) / hearing(听力；听证会) / sounds(声音；听起来)"
+  },
+  {
+    "root": "press",
+    "meaning": "压",
+    "family": [
+      "express",
+      "expression",
+      "impress",
+      "press",
+      "pressure",
+      "print"
+    ],
+    "examples": "impress(给…留下深刻印象) / pressure(压力) / press(按；新闻界) / print(打印；印刷) / express(表达；快递) / expression(表达；表情)"
+  },
+  {
+    "root": "ver",
+    "meaning": "真",
+    "family": [
+      "real",
+      "true",
+      "university",
+      "verify",
+      "very",
+      "virtual"
+    ],
+    "examples": "very(非常) / verify(核实) / university(大学) / real(真实的；真正的) / true(真的；真实的) / virtual(虚拟的；实际上的)"
+  },
+  {
+    "root": "cred",
+    "meaning": "信",
+    "family": [
+      "believe",
+      "confident",
+      "credit",
+      "credits",
+      "increasing"
+    ],
+    "examples": "believe(相信) / confident(自信的) / credit(信用；贷记) / credits(学分；片尾字幕；赊账) / increasing(增加的；不断增长的)"
+  },
+  {
+    "root": "scrib",
+    "meaning": "写",
+    "family": [
+      "copyright",
+      "described",
+      "description",
+      "subscribe",
+      "subscription"
+    ],
+    "examples": "copyright(版权；著作权) / subscribe(订阅；同意) / described(描述（describe 的过去式/过去分词）) / description(描述；说明) / subscription(订阅；订阅费)"
+  },
+  {
+    "root": "tend",
+    "meaning": "伸展",
+    "family": [
+      "attend",
+      "attention",
+      "extended",
+      "extension",
+      "intended"
+    ],
+    "examples": "attend(参加；出席) / extension(分机（号）) / attention(注意；关注) / intended(预期的；打算的) / extended(延长的；扩展的)"
+  },
+  {
+    "root": "vis",
+    "meaning": "看",
+    "family": [
+      "revision",
+      "supervisor",
+      "visa",
+      "visit",
+      "visual"
+    ],
+    "examples": "visit(拜访) / visa(签证) / supervisor(主管；监督人) / visual(视觉的；视力的) / revision(复习；修订)"
+  },
+  {
+    "root": "auto",
+    "meaning": "自己",
+    "family": [
+      "auto",
+      "automatic",
+      "automatically",
+      "automotive"
+    ],
+    "examples": "auto(汽车；自动的) / automotive(汽车的；自动推进的) / automatically(自动地；无意识地) / automatic(自动的)"
+  },
+  {
+    "root": "cess",
+    "meaning": "走",
+    "family": [
+      "access",
+      "accessories",
+      "processing",
+      "successful"
+    ],
+    "examples": "access(进入；使用权) / accessories(配件；饰品) / processing(处理；加工) / successful(成功的)"
+  },
+  {
+    "root": "miss",
+    "meaning": "送",
+    "family": [
+      "miss",
+      "mission",
+      "permission",
+      "promise"
+    ],
+    "examples": "promise(承诺；答应) / mission(任务；使命) / permission(许可，允许) / miss(错过；想念；小姐)"
+  },
+  {
+    "root": "phon",
+    "meaning": "声",
+    "family": [
+      "panasonic",
+      "phone",
+      "phones",
+      "telephone"
+    ],
+    "examples": "phone(电话；打电话) / phones(电话（复数）；手机) / telephone(电话) / panasonic(松下（日本电子品牌）)"
+  },
+  {
+    "root": "sect",
+    "meaning": "切",
+    "family": [
+      "decisions",
+      "section",
+      "sections",
+      "sector"
+    ],
+    "examples": "section(部分；部门；章节) / sector(部门；扇形区域) / sections(部分；区域；章节) / decisions(决定（复数）)"
+  },
+  {
+    "root": "var",
+    "meaning": "变化",
+    "family": [
+      "var",
+      "variable",
+      "variety",
+      "various"
+    ],
+    "examples": "various(各种各样的) / variety(多样性；种类) / variable(变量；可变的) / var(变量（variable 的缩写）；无功伏安)"
+  },
+  {
+    "root": "vit",
+    "meaning": "活",
+    "family": [
+      "life",
+      "live",
+      "lively",
+      "vegetable"
+    ],
+    "examples": "vegetable(蔬菜) / lively(热闹的；活泼的) / live(住；生活) / life(生活；生命)"
+  },
+  {
+    "root": "fact",
+    "meaning": "做",
+    "family": [
+      "factors",
+      "feature",
+      "features"
+    ],
+    "examples": "features(特征，特色；面貌) / feature(特征；特色；专题) / factors(因素；要素（factor 的复数）)"
+  },
+  {
+    "root": "fect",
+    "meaning": "做",
+    "family": [
+      "defect",
+      "effects",
+      "perfect"
+    ],
+    "examples": "defect(缺陷；瑕疵) / effects(效果；影响（复数）) / perfect(完美的；使完善)"
+  },
+  {
+    "root": "geo",
+    "meaning": "地",
+    "family": [
+      "george",
+      "georgia",
+      "gmt"
+    ],
+    "examples": "george(乔治（人名）) / gmt(格林尼治标准时间) / georgia(乔治亚（美国州名）；格鲁吉亚（国家名）)"
+  },
+  {
+    "root": "mot",
+    "meaning": "动",
+    "family": [
+      "motor",
+      "motorola",
+      "remote"
+    ],
+    "examples": "remote(遥远的；偏远的) / motor(发动机；马达) / motorola(摩托罗拉（品牌名）)"
+  },
+  {
+    "root": "pend",
+    "meaning": "悬挂",
+    "family": [
+      "independent",
+      "pending",
+      "spend"
+    ],
+    "examples": "pending(待处理的，未决的) / independent(独立的) / spend(花费，花钱)"
+  },
+  {
+    "root": "pens",
+    "meaning": "悬挂/称量",
+    "family": [
+      "compensate",
+      "compensation",
+      "expensive"
+    ],
+    "examples": "expensive(昂贵的) / compensate(赔偿；补偿) / compensation(赔偿；补偿金)"
+  },
+  {
+    "root": "script",
+    "meaning": "写",
+    "family": [
+      "javascript",
+      "prescription",
+      "script"
+    ],
+    "examples": "prescription(处方) / script(剧本；脚本；笔迹) / javascript(JavaScript（编程语言）)"
+  },
+  {
+    "root": "chron",
+    "meaning": "时间",
+    "family": [
+      "contemporary",
+      "timebox"
+    ],
+    "examples": "timebox(限时；设定时限) / contemporary(当代的；同时代的人)"
+  },
+  {
+    "root": "pel",
+    "meaning": "推",
+    "family": [
+      "appeal",
+      "push"
+    ],
+    "examples": "push(推) / appeal(呼吁；吸引力；上诉)"
+  },
+  {
+    "root": "rupt",
+    "meaning": "破",
+    "family": [
+      "break",
+      "broken"
+    ],
+    "examples": "break(休息；中断) / broken(坏了的)"
+  },
+  {
+    "root": "sol",
+    "meaning": "单独",
+    "family": [
+      "resolution",
+      "solid"
+    ],
+    "examples": "resolution(决心；解决；分辨率) / solid(固体的；坚固的)"
+  },
+  {
+    "root": "spir",
+    "meaning": "呼吸",
+    "family": [
+      "breathe",
+      "spirit"
+    ],
+    "examples": "breathe(呼吸) / spirit(精神；情绪)"
+  },
+  {
+    "root": "vac",
+    "meaning": "空",
+    "family": [
+      "vacant",
+      "vacation"
+    ],
+    "examples": "vacant(空置的) / vacation(假期；休假)"
+  },
+  {
+    "root": "viv",
+    "meaning": "活",
+    "family": [
+      "lives",
+      "living"
+    ],
+    "examples": "living(活着的；生活) / lives(生命（life 的复数）；生活)"
+  },
+  {
+    "root": "voc",
+    "meaning": "喊",
+    "family": [
+      "voice",
+      "vote"
+    ],
+    "examples": "voice(声音；嗓音) / vote(投票；表决)"
+  },
+  {
+    "root": "clos",
+    "meaning": "关",
+    "family": [
+      "closed"
+    ],
+    "examples": "closed(关闭的；关着的)"
+  },
+  {
+    "root": "ped",
+    "meaning": "脚",
+    "family": [
+      "feet"
+    ],
+    "examples": "feet(脚（foot 的复数）；英尺)"
+  },
+  {
+    "root": "sens",
+    "meaning": "感觉",
+    "family": [
+      "sense"
+    ],
+    "examples": "sense(感觉；意义)"
+  }
+]

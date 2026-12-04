@@ -136,6 +136,20 @@ export const api = {
       return res.json();
     })()),
 
+  wordsPlan: () => json<any>("/api/words/plan"),
+  wordsReview: (word: string, rating: string) =>
+    json<any>("/api/words/review", { method: "POST", body: JSON.stringify({ word, rating }) }),
+  wordsRoots: () => json<any>("/api/words/roots"),
+  wordsRootDetail: (root: string) => json<any>(`/api/words/roots/${encodeURIComponent(root)}`),
+  wordsStats: () => json<any>("/api/words/stats"),
+  wordsList: (status = "all") => json<{ items: any[] }>(`/api/words/list?status=${status}`),
+  wordDetail: (word: string) => json<any>(`/api/words/${encodeURIComponent(word)}`),
+  wordsContext: (word: string) => json<{ text: string }>(`/api/words/${encodeURIComponent(word)}/context`),
+  wordsManbo: (word: string) => json<{ text: string }>(`/api/words/${encodeURIComponent(word)}/manbo`),
+  wordsHook: (word: string, lapses = 2) => json<{ text: string }>(`/api/words/${encodeURIComponent(word)}/hook?lapses=${lapses}`),
+  wordsRootLecture: (root: string) => json<{ text: string }>(`/api/words/roots/${encodeURIComponent(root)}/lecture`),
+  wordsQuiz: (word: string, type = "en2zh") => json<any>(`/api/words/${encodeURIComponent(word)}/quiz?type=${type}`),
+
   seed: (name: string) => json<any>(`/api/seed/${name}`),
   minimalPairs: (domain: string, count = 8) => json<any>(`/api/minimal-pairs?domain=${domain}&count=${count}`),
   speechAsr: (audio: Blob) =>
@@ -150,8 +164,8 @@ export const api = {
 import { speak as miraSpeak } from "./voice";
 import { currentVoice } from "./voicePrefs";
 
-/** 播放发音：遵循设置页的音色/语速/音高/口语化。speed 为相对倍率。 */
-export function speak(text: string, style: "real" | "plain" = "real", speed = 0.96) {
+/** 播放发音：遵循设置页的音色与语速（语速只作用于前端回放）。 */
+export function speak(text: string, style: "real" | "plain" = "real", speed?: number) {
   miraSpeak(text, style, speed);
 }
 

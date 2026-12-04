@@ -18,6 +18,7 @@ HINT_LABELS = {
     0: "无提示",
     1: "结构提示",
     2: "关键词",
+    3: "中文翻译",
 }
 
 STOPWORDS = {
@@ -161,7 +162,7 @@ def hints_for(passage: dict[str, Any]) -> dict[str, list[str]]:
                 content.append(t)
         l2.append(f"{i}. " + " · ".join(content[:8]) if content else f"{i}. …")
 
-    return {"0": [], "1": l1, "2": l2}
+    return {"0": [], "1": l1, "2": l2, "3": []}
 
 
 # ---------------------------------------------------------------- 文章归一化
@@ -259,7 +260,8 @@ async def generate_passage(llm, domain: str, level: int,
                            profile_excerpt: dict | None = None,
                            goal: dict | None = None,
                            avoid_titles: list | None = None,
-                           kind: str = "manual") -> dict[str, Any]:
+                           kind: str = "manual",
+                           novel_words: list[str] | None = None) -> dict[str, Any]:
     """AI 出篇；失败或不合格时回退种子。"""
     level = max(1, min(5, int(level or 2)))
     if llm is None:
@@ -270,7 +272,8 @@ async def generate_passage(llm, domain: str, level: int,
         try:
             text = await llm.chat(
                 prompts.recitation_passage_messages(domain, level, profile_excerpt or {},
-                                                    goal=goal, avoid_titles=avoid_titles),
+                                                    goal=goal, avoid_titles=avoid_titles,
+                                                    novel_words=novel_words),
                 temperature=0.85, max_tokens=1100,
             )
             data = prompts.parse_json_reply(text) or {}
@@ -402,7 +405,7 @@ def fluency_score(wpm: float, level: int) -> float:
 
 def score_attempt(passage: dict[str, Any], transcript: str,
                   hint: int = 0, duration_ms: int = 0) -> dict[str, Any]:
-    hint = max(0, min(2, int(hint or 0)))
+    hint = max(0, min(3, int(hint or 0)))
     src = normalize_tokens(passage.get("text", ""))
     spk = normalize_tokens(transcript)
     al = align(src, spk)

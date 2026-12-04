@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { toast } from "../toast";
+import { currentVoice } from "../voicePrefs";
 
 type Neutral = { title: string; text: string; word_count?: number; level?: number };
 type Scored = { score: number; words: number; wpm: number; independence: number };
@@ -79,7 +80,7 @@ export default function RecitationShare({
       const res = await fetch("/api/speech/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: passage.text, style: "plain", speed: 0.96, voice: "stella" }),
+        body: JSON.stringify({ text: passage.text, style: "plain", voice: currentVoice() }),
       });
       if (!res.ok) throw new Error(`${res.status}`);
       const blob = await res.blob();

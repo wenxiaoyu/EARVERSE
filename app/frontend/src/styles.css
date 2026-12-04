@@ -1109,7 +1109,18 @@ button:focus-visible{outline:2px solid rgba(232,163,61,.6);outline-offset:2px}
 button.rc-chunk{cursor:pointer}
 button.rc-chunk:hover{background:rgba(232,163,61,.16);color:var(--ink)}
 .rc-tip{margin-top:12px;border-top:1px dashed var(--hair);padding-top:10px}
-.rc-hintbar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0 10px}
+.rc-zh-bar{display:flex;align-items:center;gap:12px;margin:14px 0 2px}
+.rc-zh-toggle{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--amber);background:rgba(232,163,61,.07);border:1px solid rgba(232,163,61,.35);border-radius:999px;padding:5px 12px;cursor:pointer;transition:.15s}
+.rc-zh-toggle:hover:not(:disabled){background:rgba(232,163,61,.16);color:var(--ink)}
+.rc-zh-toggle.on{background:rgba(232,163,61,.18);color:var(--ink);border-color:var(--amber)}
+.rc-zh-toggle:disabled{opacity:.6;cursor:default}
+.rc-zh-hint{font-size:12px;color:var(--muted)}
+.rc-dual{margin-top:10px;display:flex;flex-direction:column;border-top:1px solid var(--hair)}
+.rc-dual-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;border-bottom:1px dashed rgba(242,235,223,.07)}
+.rc-dual-en{margin-left:0;padding-right:14px}
+.rc-dual-zh{font-size:14.5px;line-height:1.7;color:#cfc4ac;padding:4px 8px 4px 14px;border-left:1px solid rgba(242,235,223,.09)}
+@media (max-width:680px){.rc-dual-line{grid-template-columns:1fr}.rc-dual-zh{border-left:0;border-top:1px dashed rgba(242,235,223,.07);padding-left:6px}}
+.rc-hintbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0 10px}
 .rc-hint-pill{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--panel);border:1px solid var(--hair);border-radius:10px;padding:8px 10px;color:var(--muted);cursor:pointer;font-family:var(--sans);transition:.15s;text-align:left}
 .rc-hint-pill b{font-family:var(--mono);font-size:10px;color:var(--amber);letter-spacing:.08em}
 .rc-hint-pill span{font-size:12.5px}
@@ -1120,6 +1131,7 @@ button.rc-chunk:hover{background:rgba(232,163,61,.16);color:var(--ink)}
 .rc-hintbox.bare b{color:var(--ink);font-size:14px}
 .rc-hint-line{font-family:var(--mono);font-size:12.5px;line-height:1.9;color:#d8cbb4;border-bottom:1px dashed rgba(242,235,223,.06);padding:3px 0}
 .rc-hint-line:last-child{border:0}
+.rc-zh-line{font-family:var(--sans);font-size:13.5px}
 .rc-recbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0 6px}
 .rc-recmeta{font-size:12.5px;color:var(--muted)}
 .rc-subactions{margin-top:4px}
@@ -1606,3 +1618,166 @@ input[type=range].range::-moz-range-progress{height:6px;border-radius:999px;back
 
 
 @media(prefers-reduced-motion:reduce){.mascot-avatar *{animation:none!important;transition:none!important}}
+
+/* ============================================================
+   单词记忆（Words）
+   ============================================================ */
+.wd-wrap{max-width:760px;margin:0 auto;padding:26px 8px 60px}
+.wd-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.wd-head h1{margin:0;font-size:30px}
+.wd-sub{color:var(--muted);font-size:13px;font-family:var(--mono)}
+.wd-tabs{display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid var(--hair);padding-bottom:10px}
+.wd-tab{background:transparent;border:0;color:var(--muted);font-family:var(--sans);font-weight:600;font-size:14px;padding:8px 16px;border-radius:10px;cursor:pointer}
+.wd-tab:hover{color:var(--ink)}
+.wd-tab.active{color:#231703;background:linear-gradient(180deg,#f0b45a,var(--amber))}
+
+.wd-empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.wd-big{font-size:22px;color:var(--ink);margin:0 0 8px}
+.wd-dim{font-size:13px;color:var(--muted)}
+.wd-progress{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin-bottom:12px;font-family:var(--mono)}
+
+.wd-card{background:var(--panel);border:1px solid var(--hair);border-radius:18px;padding:24px;box-shadow:0 18px 40px -24px rgba(0,0,0,.7)}
+.wd-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.wd-tag{font-size:11px;font-family:var(--mono);padding:3px 9px;border-radius:20px;font-weight:600}
+.wd-tag.new{background:rgba(127,176,105,.15);color:var(--green)}
+.wd-tag.rev{background:rgba(232,163,61,.15);color:var(--amber)}
+.wd-freq{color:var(--muted);font-family:var(--mono);font-size:12px}
+.wd-word-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.wd-word{font-family:var(--serif);font-size:40px;font-weight:900;letter-spacing:-.5px;line-height:1.1}
+.wd-ipa{color:var(--muted);font-family:var(--mono);font-size:15px;margin-top:4px}
+.wd-pos{color:var(--amber);font-size:12px}
+
+.wd-reveal{text-align:center;padding:30px 0 10px}
+.wd-hint{color:var(--muted);font-size:14px;margin:0 0 16px}
+.wd-answer{margin-top:18px;border-top:1px solid var(--hair);padding-top:16px}
+.wd-zh{font-size:22px;font-weight:700;color:var(--ink);margin-bottom:10px}
+.wd-ex{display:flex;flex-direction:column;gap:2px;background:var(--panel-2);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.wd-ex-en{font-size:15px;color:var(--cream)}
+.wd-ex-zh{font-size:13px;color:var(--muted)}
+.wd-line{font-size:13px;color:var(--cream);margin:6px 0;line-height:1.55}
+.wd-line b{color:var(--amber);margin-right:6px;font-family:var(--mono);font-size:12px}
+
+.wd-ratings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}
+.wd-rate{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:12px;border:1px solid var(--hair);background:var(--panel-2);cursor:pointer;color:var(--ink);font-family:var(--sans)}
+.wd-rate b{font-size:14px}
+.wd-rate span{font-size:11px;color:var(--muted)}
+.wd-rate:hover{border-color:rgba(242,235,223,.25);transform:translateY(-1px)}
+.wd-rate:disabled{opacity:.5;cursor:default;transform:none}
+.wd-rate.again b{color:var(--red)}
+.wd-rate.hard b{color:#c9803c}
+.wd-rate.good b{color:var(--amber)}
+.wd-rate.easy b{color:var(--green)}
+
+.wd-root-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.wd-root-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;background:var(--panel);border:1px solid var(--hair);border-radius:14px;padding:16px;cursor:pointer;color:var(--ink);text-align:left;font-family:var(--sans)}
+.wd-root-card:hover{border-color:rgba(242,235,223,.25);transform:translateY(-1px)}
+.wd-root-card b{font-family:var(--mono);font-size:18px;color:var(--amber)}
+.wd-root-mean{font-size:14px}
+.wd-root-count{font-size:12px;color:var(--muted);font-family:var(--mono)}
+
+.wd-root-panel{background:var(--panel);border:1px solid var(--hair);border-radius:18px;padding:22px}
+.wd-root-title{font-family:var(--mono);font-size:24px;margin:14px 0 16px}
+.wd-root-title span{color:var(--muted);font-size:16px;font-family:var(--sans)}
+.wd-root-fam{display:flex;flex-direction:column;gap:8px}
+.wd-root-word{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--panel-2);border-radius:10px;font-size:14px}
+.wd-root-word b{color:var(--cream);font-family:var(--serif);font-size:17px}
+.wd-root-word .wd-zh{font-size:14px;margin:0;color:var(--ink)}
+
+.wd-stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.wd-stat{display:flex;flex-direction:column;align-items:center;background:var(--panel);border:1px solid var(--hair);border-radius:14px;padding:18px 8px}
+.wd-stat b{font-family:var(--serif);font-size:30px;color:var(--amber)}
+.wd-stat span{font-size:12px;color:var(--muted)}
+.wd-stat-line{color:var(--muted);font-size:14px;margin-bottom:20px}
+.wd-stat-line b{color:var(--ink)}
+.wd-stats h3{font-size:16px;margin:18px 0 10px}
+
+.wd-root-prog{display:flex;flex-direction:column;gap:8px}
+.wd-prog-row{display:grid;grid-template-columns:120px 1fr 56px;align-items:center;gap:10px;font-size:13px}
+.wd-prog-lab{color:var(--cream);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-prog-lab i{color:var(--muted);font-style:normal;font-family:var(--sans);margin-left:6px;font-size:12px}
+.wd-prog-track{height:8px;background:var(--panel-2);border-radius:20px;overflow:hidden}
+.wd-prog-track i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--amber));border-radius:20px}
+.wd-prog-num{color:var(--muted);font-family:var(--mono);font-size:12px;text-align:right}
+
+@media(max-width:640px){
+  .wd-ratings{grid-template-columns:repeat(2,1fr)}
+  .wd-stat-grid{grid-template-columns:repeat(2,1fr)}
+  .wd-word{font-size:32px}
+}
+
+/* ============================================================
+   单词记忆 AI 增强（语境 / Manbo 讲解 / 记忆钩子 / 词根串讲）
+   ============================================================ */
+.wd-context{background:var(--panel-2);border-radius:10px;padding:10px 12px}
+.wd-context-text{display:block;white-space:pre-line;color:var(--cream);font-size:13px;margin:4px 0 6px;line-height:1.6}
+.wd-manbo-entry{display:flex;align-items:center;gap:12px;background:var(--panel-2);border:1px solid rgba(127,231,240,.25);border-radius:14px;padding:12px 16px;cursor:pointer;color:var(--ink);width:100%;margin:10px 0 4px;font-family:var(--sans)}
+.wd-manbo-entry:hover{border-color:rgba(127,231,240,.55);transform:translateY(-1px)}
+.wd-manbo-entry .mira-face{width:48px;height:48px;flex-shrink:0}
+.wd-manbo-entry-text{font-weight:600;font-size:14px}
+.wd-manbo-stage{display:flex;gap:16px;align-items:flex-start;background:var(--panel-2);border:1px solid rgba(127,231,240,.2);border-radius:14px;padding:14px;margin:10px 0 4px}
+.wd-manbo-avatar{flex-shrink:0;width:120px}
+.wd-manbo-avatar .mascot-avatar{width:100%;height:auto;display:block}
+.wd-manbo-body{flex:1;min-width:0}
+.wd-manbo-replay{margin-top:8px}
+.wd-manbo-text{background:transparent;border:0;padding:0}
+.wd-manbo-text b{color:#38c6f0}
+.wd-manbo-text span{display:block;margin:4px 0 6px;color:var(--cream);font-size:14px;line-height:1.6;white-space:pre-line}
+.wd-hook{background:rgba(127,176,105,.08);border:1px solid rgba(127,176,105,.25);border-radius:10px;padding:10px 12px}
+.wd-hook b{color:var(--green)}
+.wd-hook span{color:var(--cream);font-size:13px}
+.wd-lecture{background:var(--panel-2);border-radius:12px;padding:14px 16px;margin:12px 0}
+.wd-lecture b{color:var(--amber);font-size:13px;font-family:var(--mono)}
+.wd-lecture p{color:var(--cream);font-size:14px;line-height:1.7;margin:8px 0 0}
+
+/* ============================================================
+   单词记忆客观测试（4 选 1）
+   ============================================================ */
+.wd-quiz-start{margin-top:16px;text-align:center}
+.wd-quiz-q{color:var(--muted);font-size:14px;margin:14px 0 12px}
+.wd-quiz-opts{display:flex;flex-direction:column;gap:8px}
+.wd-quiz-opt{display:flex;align-items:center;gap:12px;background:var(--panel-2);border:1px solid var(--hair);border-radius:12px;padding:12px 14px;cursor:pointer;color:var(--cream);font-size:15px;text-align:left;font-family:var(--sans)}
+.wd-quiz-opt:hover{border-color:rgba(242,235,223,.3);transform:translateY(-1px)}
+.wd-quiz-opt:disabled{cursor:default;opacity:.7;transform:none}
+.wd-quiz-key{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(232,163,61,.15);color:var(--amber);font-family:var(--mono);font-size:13px;flex-shrink:0}
+.wd-quiz-src{margin-top:8px;font-size:11px}
+.wd-result-banner{font-size:20px;font-weight:700;margin-bottom:10px}
+.wd-result-banner.correct{color:var(--green)}
+.wd-result-banner.wrong{color:var(--red)}
+
+/* ============================================================
+   单词记忆多题型（拼写 / 听音 / 题型标签）
+   ============================================================ */
+.wd-quiz-type{display:inline-block;font-size:11px;font-family:var(--mono);color:var(--amber);background:rgba(232,163,61,.12);border-radius:20px;padding:2px 10px;margin-bottom:8px}
+.wd-listen{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.wd-listen .wd-quiz-q{margin:0}
+.wd-spell-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.wd-spell-input{flex:1;min-width:180px;background:var(--panel);border:1px solid var(--hair);border-radius:10px;padding:10px 14px;color:var(--ink);font-family:var(--mono);font-size:15px;outline:none}
+.wd-spell-input:focus{border-color:var(--amber)}
+.wd-quiz-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.wd-quiz-progress{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.wd-root{color:var(--amber);text-decoration:underline;text-decoration-color:rgba(232,163,61,.5);text-underline-offset:4px}
+.wd-prefix{color:#5fb8e0}
+.wd-suffix{color:var(--green)}
+
+/* ============================================================
+   词汇列表（掌握/复习中/全部）
+   ============================================================ */
+.wd-list-tabs{display:flex;gap:6px;margin:10px 0 12px}
+.wd-list-tab{background:transparent;border:1px solid var(--hair);color:var(--muted);font-size:13px;padding:6px 14px;border-radius:20px;cursor:pointer;font-family:var(--sans)}
+.wd-list-tab:hover{color:var(--ink)}
+.wd-list-tab.active{color:#231703;background:linear-gradient(180deg,#f0b45a,var(--amber));border-color:transparent}
+.wd-word-list{display:flex;flex-direction:column;gap:6px}
+.wd-word-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel-2);border-radius:10px;padding:9px 12px}
+.wd-word-item-main{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
+.wd-word-item-main b{font-family:var(--serif);font-size:16px;color:var(--cream)}
+.wd-word-item .wd-zh{font-size:13px;color:var(--muted)}
+.wd-root-tag{font-size:11px;font-family:var(--mono);color:var(--amber);background:rgba(232,163,61,.12);border-radius:10px;padding:1px 7px}
+.wd-letter-group{margin-top:6px}
+.wd-letter-head{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border:1px solid var(--hair);border-radius:12px;cursor:pointer;color:var(--muted);font-family:var(--sans);text-align:left}
+.wd-letter-head:hover{color:var(--ink);border-color:rgba(242,235,223,.18)}
+.wd-letter-head b{font-family:var(--mono);font-size:16px;color:var(--amber)}
+.wd-image{background:rgba(127,231,240,.08);border:1px solid rgba(127,231,240,.25);border-radius:10px;padding:10px 12px}
+.wd-image b{color:#38c6f0}
+.wd-image span{color:var(--cream);font-size:14px}
+.wd-svg{display:inline-block;margin:4px 0}
+.wd-svg svg{width:80px;height:80px;vertical-align:middle}

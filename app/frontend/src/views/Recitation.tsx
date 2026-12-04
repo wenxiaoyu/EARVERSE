@@ -5,6 +5,9 @@ import { toast } from "../toast";
 import { createWavRecorder } from "../wavRecorder";
 import RecitationShare from "../components/RecitationShare";
 
+/** 逐句中译缓存：同一句只请求一次翻译。 */
+const zhCache = new Map<string, string>();
+
 type Passage = {
   id: string;
   title: string;
@@ -53,10 +56,11 @@ const HINTS = [
   { level: 0, label: "无提示", desc: "裸背" },
   { level: 1, label: "结构", desc: "句首词 + 连接词" },
   { level: 2, label: "关键词", desc: "每句内容词" },
+  { level: 3, label: "中文翻译", desc: "看中文背英文" },
 ];
 
 function hintLabel(h: number) {
-  return h >= 2 ? "关键词" : h === 1 ? "结构" : "无提示";
+  return h >= 3 ? "中文翻译" : h === 2 ? "关键词" : h === 1 ? "结构" : "无提示";
 }
 
 function pct(v: number) {
@@ -99,6 +103,9 @@ export default function Recitation({ domain }: { domain: string }) {
   const [audioUrl, setAudioUrl] = useState("");
   const [audioOpen, setAudioOpen] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
+  const [showZh, setShowZh] = useState(false);
+  const [zhLines, setZhLines] = useState<string[]>([]);
+  const [zhLoading, setZhLoading] = useState(false);
 
   const rec = useRef(createWavRecorder());
   const startedAt = useRef(0);
@@ -120,6 +127,8 @@ export default function Recitation({ domain }: { domain: string }) {
       setStage("ready");
       setResult(null);
       setHint(0);
+      setShowZh(false);
+      setZhLines([]);
     } catch (e: any) {
       setErr(`加载失败：${e?.message || "请重试"}`);
     } finally {
@@ -162,6 +171,41 @@ export default function Recitation({ domain }: { domain: string }) {
     setSec(0);
   };
 
+  const loadZh = async () => {
+    const sents = passage?.sentences || [];
+    if (!sents.length || zhLines.length === sents.length) return;
+    setZhLoading(true);
+    try {
+      const lines = await Promise.all(sents.map(async (s) => {
+        const key = (s || "").trim();
+        const hit = zhCache.get(key);
+        if (hit) return hit;
+        try {
+          const r = await api.translate(key);
+          const val = String(r?.zh || "").trim();
+          if (val) zhCache.set(key, val);
+          return val;
+        } catch {
+          return "";
+        }
+      }));
+      setZhLines(lines);
+    } finally {
+      setZhLoading(false);
+    }
+  };
+
+  const toggleZh = async () => {
+    if (showZh) { setShowZh(false); return; }
+    setShowZh(true);
+    await loadZh();
+  };
+
+  useEffect(() => {
+    if (hint === 3) loadZh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hint]);
+
   const again = () => {
     releaseAudio();
     setResult(null);
@@ -183,6 +227,8 @@ export default function Recitation({ domain }: { domain: string }) {
       setResult(null);
       setHint(0);
       setSec(0);
+      setShowZh(false);
+      setZhLines([]);
     } catch (e: any) {
       toast("换一篇失败，请重试");
       setErr(`换一篇失败：${e?.message || ""}`);
@@ -310,13 +356,30 @@ export default function Recitation({ domain }: { domain: string }) {
           </div>
 
           <div className="divider">原文 · 先听懂</div>
-          <div className="rc-text">
-            {passage.sentences.map((s, i) => (
-              <button key={i} className="rc-sent" onClick={() => speak(s, "real")} title="点击朗读这句">
-                {s}
-              </button>
-            ))}
+          <div className="rc-zh-bar">
+            <button type="button" className={`rc-zh-toggle ${showZh ? "on" : ""}`} onClick={toggleZh} disabled={zhLoading}>
+              {zhLoading ? "翻译中…" : showZh ? "隐藏中文" : "中英对照"}
+            </button>
+            {showZh && <span className="rc-zh-hint">左英文 · 右中文，逐行对照</span>}
           </div>
+          {showZh ? (
+            <div className="rc-dual">
+              {passage.sentences.map((s, i) => (
+                <div key={i} className="rc-dual-line">
+                  <button className="rc-sent rc-dual-en" onClick={() => speak(s, "real")} title="点击朗读这句">{s}</button>
+                  <div className="rc-dual-zh">{zhLines[i] || (zhLoading ? "…" : "暂无中文")}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rc-text">
+              {passage.sentences.map((s, i) => (
+                <button key={i} className="rc-sent" onClick={() => speak(s, "real")} title="点击朗读这句">
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="rc-chunks">
             {passage.chunks.map((c, i) => <span key={i} className="rc-chunk">{c}</span>)}
           </div>
@@ -345,6 +408,18 @@ export default function Recitation({ domain }: { domain: string }) {
             <div className="rc-hintbox bare">
               <b>裸背模式</b>
               <span>没有提示。卡住时再升一档，不用硬撑。</span>
+            </div>
+          ) : hint === 3 ? (
+            <div className="rc-hintbox">
+              {zhLines.length ? (
+                zhLines.map((line, i) => (
+                  <div key={i} className="rc-hint-line rc-zh-line">{i + 1}. {line || "…"}</div>
+                ))
+              ) : zhLoading ? (
+                <div className="rc-hint-line">翻译中…</div>
+              ) : (
+                <div className="rc-hint-line">暂无中文（未配置 AI 翻译）</div>
+              )}
             </div>
           ) : (
             <div className="rc-hintbox">

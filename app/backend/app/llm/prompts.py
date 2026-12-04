@@ -83,10 +83,36 @@ def generator_messages(domain: str, profile_excerpt: dict,
     user = (
         f"场景: {domain}\n类型: {kind}\n数量: {count}\n"
         f"用户短板画像: {_dump(profile_excerpt)}\n"
-        "请优先围绕 today_goal（今日目标）出题，覆盖其中的词/语音点。"
+        "请优先围绕 today_goal（今日目标）出题，覆盖其中的词/语音点。\n"
+        "硬约束：\n"
+        "1) 不要重复 avoid_words 里的词（已掌握或最近练过）；\n"
+        "2) 每个条目必须是**不同的**词块，禁止用同一个词的 8 种变体凑数量（如 on track / stay on track / back on track）；\n"
+        "3) 若今日目标的词在 avoid_words 里，就换新词或换语音点，不要硬绕回去。"
     )
     return [{"role": "system", "content": system},
             {"role": "user", "content": user}]
+
+
+# ---------------------------------------------------------------- 新词库扩展
+
+def novel_words_messages(domain: str, difficulty: int | None, count: int,
+                         vocab_keys: list[str], avoid: list[str]) -> list[dict]:
+    system = (
+        SHARED_RULES + "\n\n角色：新词库扩展官。为已经练熟旧词的进阶用户，"
+        "生成【用户词表之外】的新词块，用于每天扩充词汇量。\n"
+        "硬性要求：\n"
+        "- 必须避开已学词（vocab）与最近练过的词（avoid）及其同词变体；\n"
+        f"- 每个条目难度必须为 {difficulty}（1 高频短词 / 2 多词语块 / 3 语流密集）；\n"
+        "- 每条是 1–3 个词的独立词块，禁止整句、禁止同根词凑数；\n"
+        "- 贴近真实职场口语，可含连读/弱读/吞音。\n"
+        '输出 JSON: {"items":[{"w":"英文词块","zh":"中文","ex":"例句","difficulty":1,"tag":"新词"}]}'
+    )
+    user = (
+        f"场景: {domain}\n数量: {count}\n目标难度: {difficulty}\n"
+        f"已学词(必须避开): {_dump(vocab_keys[:80])}\n"
+        f"最近练过(必须避开): {_dump(avoid[:60])}"
+    )
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 # ---------------------------------------------------------------- 场景演员
@@ -298,7 +324,8 @@ def pronunciation_messages(domain: str, target: str,
 
 def pronunciation_items_messages(domain: str, count: int = 5,
                                  goal: dict | None = None,
-                                 focus_errors: list | None = None) -> list[dict]:
+                                 focus_errors: list | None = None,
+                                 novel_words: list[str] | None = None) -> list[dict]:
     system = (
         SHARED_RULES + "\n\n角色：发音练习素材生成官。生成用于「朗读/跟读」的英文句子。\n"
         "必须覆盖中国学习者的典型难点：/θ//ð/、/v/ vs /w/、/l/ vs /r/、"
@@ -309,7 +336,8 @@ def pronunciation_items_messages(domain: str, count: int = 5,
     user = (f"场景: {domain}\n数量: {count}\n"
             f"今日目标: {_dump(goal)}\n"
             f"最近错音/错词（最高优先）: {_dump(focus_errors)}\n"
-            "必须优先出包含这些错音/错词的句子；其余再覆盖今日目标与多样难点。")
+            f"新词（约 40% 的句子嵌入这些新词）: {_dump(novel_words or [])}\n"
+            "优先覆盖错音/错词；再混入上述新词造句，其余覆盖今日目标与多样难点。")
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
@@ -346,7 +374,8 @@ RECITATION_LENGTH = {
 def recitation_passage_messages(domain: str, level: int,
                                 profile_excerpt: dict,
                                 goal: dict | None = None,
-                                avoid_titles: list | None = None) -> list[dict]:
+                                avoid_titles: list | None = None,
+                                novel_words: list[str] | None = None) -> list[dict]:
     lo, hi, smin, smax = RECITATION_LENGTH.get(int(level), RECITATION_LENGTH[2])
     system = (
         SHARED_RULES + "\n\n角色：背诵材料作者。写一篇可以直接开口背出来的英文短文。\n"
@@ -355,6 +384,7 @@ def recitation_passage_messages(domain: str, level: int,
         "- 允许自然口语缩减（gonna / kinda / I'd / that's），但不要俚语堆砌；\n"
         "- 不要出现人名、公司名、真实品牌、政治/宗教内容；\n"
         "- 必须自然包含给定的 weak_chunks（漏过的语块）和 focus_words（错音词）；\n"
+        "- target_words/chunks 中约 40% 用给定的 novel_words（新词），其余用 weak_chunks/focus_words；\n"
         "- 语块要能在会议/客户/日常里直接复用，不要为了塞词而造句；\n"
         f"- 长度是硬性指标：{lo}–{hi} 词，{smin}–{smax} 句；不足 {lo} 词视为不合格；\n"
         "- 写完自己数一遍：词数少了就补一个具体细节，多了就删重复；\n"
@@ -369,6 +399,7 @@ def recitation_passage_messages(domain: str, level: int,
         f"今日目标: {_dump(goal)}\n"
         f"画像摘要: {_dump(profile_excerpt)}\n"
         f"避免重复的近期标题: {_dump(avoid_titles or [])}\n"
+        f"新词(约 40% 放进 target_words/chunks): {_dump(novel_words or [])}\n"
         f"请优先复用 weak_chunks，并把 focus_words 放进自然句子里。\n"
         f"硬性要求：必须 {lo}–{hi} 词、{smin}–{smax} 句，少于此范围会被退回。"
     )
