@@ -28,3 +28,7 @@ app/.runtime/
 desktop/node_modules/
 desktop/release/
 desktop/resources/
+
+# 构建产物（不提交）
+*.exe
+app/frontend/tsconfig.tsbuildinfo
