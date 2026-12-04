@@ -146,7 +146,6 @@ export default function Today({
       setShadowGroup(saved.shadowGroup || 1);
       setShadowSeen(saved.shadowSeen || 1);
       setShadowScores(saved.shadowScores || []);
-      setShadowAudioReady(saved.shadowAudioReady !== false);
       setShadowResult(null);
       setDiagnosis(null);
       setRecapStale(Boolean(saved.recapStale));
@@ -164,6 +163,14 @@ export default function Today({
       .then((r) => { if (alive) { setShadowItems(r.items || []); setShadowAudioReady(Boolean(r.audio_ready)); } })
       .catch(() => {});
     return () => { alive = false; };
+  }, [domain, todayKey]);
+
+  // 音频供应商就绪状态：不持久化，挂载时从当前配置实时拉取（避免配置 DeepSeek 后仍显示旧状态）
+  useEffect(() => {
+    api.getConfig()
+      .then((c) => setShadowAudioReady(Boolean(c?.audio?.base_url && c?.audio?.api_key_set)))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [domain, todayKey]);
 
   // 今天已生成过复盘：刷新后继续显示
@@ -343,14 +350,14 @@ export default function Today({
       localStorage.setItem(key, JSON.stringify({
         savedFor: todayKey,
         items, results, revealed, roundId, recapStale,
-        shadowItems, shadowIdx, shadowGroup, shadowSeen, shadowScores, shadowAudioReady,
+        shadowItems, shadowIdx, shadowGroup, shadowSeen, shadowScores,
         mpItems, mpIdx, mpPair, mpTarget, mpPick, mpStat, mpSource,
       }));
     } catch { /* ignore */ }
   // 注意：不要把 todayKey 放进依赖；否则跨午夜时会先把昨天的 items 写进新一天。
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [domain, items, results, revealed, roundId, recapStale, shadowItems, shadowIdx,
-      shadowGroup, shadowSeen, shadowScores, shadowAudioReady, mpItems, mpIdx,
+      shadowGroup, shadowSeen, shadowScores, mpItems, mpIdx,
       mpPair, mpTarget, mpPick, mpStat, mpSource]);
 
   const playMp = () => {
