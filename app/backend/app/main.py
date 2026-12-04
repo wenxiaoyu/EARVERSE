@@ -38,6 +38,7 @@ from .scenarios import engine as scenarios
 from .share import service as share
 from .speech import asr as speech_asr
 from .speech import cache as speech_cache
+from .speech import edge_voices as speech_edge_voices
 from .speech import tts as speech_tts
 from .storage import ProfileStorage
 from .training import loop as training
@@ -137,12 +138,9 @@ def get_config():
 async def set_config(request: Request):
     body = await request.json()
     cfg = _config()
-    from .config import apply_llm_patch
+    from .config import apply_llm_patch, apply_speech_patch
     apply_llm_patch(cfg, body.get("llm") or {})
-    speech = body.get("speech") or {}
-    for key in ("tts_provider", "tts_voice", "asr_provider", "asr_model"):
-        if key in speech:
-            setattr(cfg.speech, key, str(speech.get(key) or "").strip())
+    apply_speech_patch(cfg, body.get("speech") or {})
     save_config(cfg, DB_PATH.parent)
     return {"ok": True, **public_view(cfg)}
 
@@ -1213,15 +1211,28 @@ async def translate(request: Request):
     return {"text": text, "zh": zh}
 
 
+@app.get("/api/speech/edge-voices")
+def speech_edge_voices_endpoint():
+    return {"voices": speech_edge_voices.list_edge_voices()}
+
+
 @app.post("/api/speech/tts")
 async def speech_tts_endpoint(request: Request):
     body = await request.json()
     cfg = _config()
     text = str(body.get("text", "") or "").strip()
     style = str(body.get("style", "real") or "real")
-    speed = float(body.get("speed", 1.0) or 1.0)
-    voice = body.get("voice") or "stella"
-    key = _TTS_DISK.key(voice, style, speed, text)
+    # 语速由前端 playbackRate 控制，服务端不按语速合成；body 里的 speed 兼容忽略
+    requested_voice = body.get("voice") or "stella"
+
+    use_edge = cfg.speech.tts_provider == "edge"
+    if use_edge:
+        e = cfg.speech.edge
+        voice = f"edge:{e.voice}:{e.rate}:{e.volume}:{e.pitch}"
+    else:
+        voice = speech_tts.effective_voice(cfg.audio, requested_voice)
+
+    key = _TTS_DISK.key(voice, style, text)
     hit = _tts_mem_get(key)
     if hit is not None:
         audio, ctype = hit
@@ -1235,10 +1246,13 @@ async def speech_tts_endpoint(request: Request):
             return Response(content=audio, media_type=ctype,
                             headers={"X-TTS-Cache": "disk"})
     try:
-        audio, ctype = await speech_tts.synthesize(
-            text, cfg.audio.base_url, cfg.audio.api_key, cfg.audio,
-            style=style, speed=speed, voice=voice,
-        )
+        if use_edge:
+            audio, ctype = await speech_tts.synthesize_edge(text, cfg.speech.edge)
+        else:
+            audio, ctype = await speech_tts.synthesize(
+                text, cfg.audio.base_url, cfg.audio.api_key, cfg.audio,
+                style=style, voice=requested_voice,
+            )
         _tts_mem_put(key, audio, ctype)
         try:
             _TTS_DISK.put(key, audio, ctype)
@@ -1247,6 +1261,19 @@ async def speech_tts_endpoint(request: Request):
         return Response(content=audio, media_type=ctype,
                         headers={"X-TTS-Cache": "miss"})
     except Exception as e:
+        # Edge 失败：记录原因，避免静默回退让问题不可见；配了 Key 则回退 DeepSeek
+        if use_edge:
+            print(f"[tts] Edge 合成失败：{e}", flush=True)
+            if cfg.audio.base_url and cfg.audio.api_key:
+                try:
+                    audio, ctype = await speech_tts.synthesize(
+                        text, cfg.audio.base_url, cfg.audio.api_key, cfg.audio,
+                        style=style, voice=requested_voice,
+                    )
+                    return Response(content=audio, media_type=ctype,
+                                    headers={"X-TTS-Cache": "fallback"})
+                except Exception:
+                    pass
         return JSONResponse({"error": str(e)}, status_code=502)
 
 

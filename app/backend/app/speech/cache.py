@@ -5,7 +5,8 @@
 
 设计：
 - 目录：<backend>/data/tts-cache/<sha256>.<wav|mp3>
-- key：版本 + 音色 + 风格 + 语速 + 文本（换版本/音色自动失效）
+- key：版本 + 音色 + 风格 + 文本（换版本/音色自动失效）
+- 不含语速：语速由前端 playbackRate 承担，不影响音频字节（见 design.md）
 - 写入：临时文件 + 原子 rename，避免读到半截文件
 - 淘汰：按总字节数做 LRU（命中时 touch mtime），超额删最旧的
 """
@@ -19,7 +20,8 @@ from pathlib import Path
 from typing import Any
 
 # 改变缓存语义（如换 TTS 供应商）时 +1，旧音频自动失效
-CACHE_VERSION = "v1"
+# v3：新增 Edge TTS 引擎，key 的 voice 段为 provider 复合串（edge:voice:rate:volume:pitch）
+CACHE_VERSION = "v3"
 
 _EXT_BY_CTYPE = {
     "audio/wav": "wav",
@@ -41,11 +43,10 @@ class DiskTtsCache:
 
     # ---------------- key ----------------
     @staticmethod
-    def key(voice: str | None, style: str, speed: float, text: str) -> str:
+    def key(voice: str | None, style: str, text: str) -> str:
         v = (voice or "").strip()
         s = (style or "").strip()
-        sp = round(float(speed or 0), 3)
-        raw = f"{CACHE_VERSION}|{v}|{s}|{sp}|{(text or '').strip()}"
+        raw = f"{CACHE_VERSION}|{v}|{s}|{(text or '').strip()}"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     # ---------------- paths ----------------

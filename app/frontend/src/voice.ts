@@ -1,13 +1,12 @@
-/* 全站统一语音：所有英文朗读优先使用 Manbo（服务端 stella 神经音色），
-   失败才回退浏览器英文音色。同一句文本做内存缓存，避免重复合成。 */
+/* 全站统一语音：所有英文朗读优先使用 Manbo（服务端 stella/tide 神经音色），
+   失败才回退浏览器英文音色。音色与语速来自 voicePrefs，同一句文本做内存缓存。 */
 import { speak as browserSpeak } from "./tts";
-
-export const MIRA_VOICE = "stella";
-export const MIRA_RATE = 0.96;
+import { currentRate, currentVoice, type VoiceId } from "./voicePrefs";
 
 type PlayOpts = {
   style?: "plain" | "real";
   speed?: number;
+  voice?: VoiceId;
   onstart?: () => void;
   onend?: () => void;
   onAmplitude?: (v: number) => void;
@@ -27,6 +26,8 @@ const inflight = new Map<string, Promise<Blob>>();
 const MAX_CACHE = 80;
 let current: Current | null = null;
 let seq = 0;
+// TTS 引擎配置（音色/参数）变化时 +1，让客户端 Blob 缓存失效，避免串音色
+let epoch = 0;
 
 /** 给短句补终止标点：DeepSeek 对无标点短句会在词中间插入长停顿。 */
 export function normalizeSpeakText(text: string): string {
@@ -36,8 +37,9 @@ export function normalizeSpeakText(text: string): string {
   return t;
 }
 
-function keyOf(text: string, style: string, speed: number) {
-  return `${MIRA_VOICE}|${style}|${speed}|${text}`;
+/* 语速不进 key：服务端不按语速合成（见 design.md），同一句三档共用一份音频。 */
+function keyOf(text: string, style: string, voice: string) {
+  return `${epoch}|${voice}|${style}|${text}`;
 }
 
 function remember(key: string, blob: Blob) {
@@ -48,8 +50,14 @@ function remember(key: string, blob: Blob) {
   cache.set(key, blob);
 }
 
-async function fetchSpeech(text: string, style: string, speed: number, signal?: AbortSignal) {
-  const key = keyOf(text, style, speed);
+/** 引擎配置（音色/语速/音量/音高）变化后调用：失效客户端音频缓存，避免旧音色 Blob 命中。 */
+export function invalidateSpeechCache(): void {
+  epoch += 1;
+  cache.clear();
+}
+
+async function fetchSpeech(text: string, style: string, voice: VoiceId, signal?: AbortSignal) {
+  const key = keyOf(text, style, voice);
   const hit = cache.get(key);
   if (hit) return hit;
   const running = inflight.get(key);
@@ -58,7 +66,7 @@ async function fetchSpeech(text: string, style: string, speed: number, signal?: 
     const res = await fetch("/api/speech/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, style, speed, voice: MIRA_VOICE }),
+      body: JSON.stringify({ text, style, voice }),
       signal,
     });
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
@@ -96,11 +104,12 @@ export async function playMira(text: string, opts: PlayOpts = {}): Promise<void>
   stopMira();
   const my = ++seq;
   const style = opts.style || "plain";
-  const speed = opts.speed ?? MIRA_RATE;
+  const speed = opts.speed ?? currentRate();
+  const voice = opts.voice ?? currentVoice();
   opts.onstart?.();
 
   try {
-    const blob = await fetchSpeech(line, style, speed, opts.signal);
+    const blob = await fetchSpeech(line, style, voice, opts.signal);
     if (my !== seq) return;
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
@@ -160,13 +169,13 @@ export async function playMira(text: string, opts: PlayOpts = {}): Promise<void>
 }
 
 /** 预取：页面加载/悬停时先把句子合成好，点击时直接播缓存。 */
-export function prefetchSpeech(text: string, style: "real" | "plain" = "real", speed = MIRA_RATE): void {
+export function prefetchSpeech(text: string, style: "real" | "plain" = "real", voice?: VoiceId): void {
   const line = normalizeSpeakText(text);
   if (!line) return;
-  void fetchSpeech(line, style, speed).catch(() => {});
+  void fetchSpeech(line, style, voice ?? currentVoice()).catch(() => {});
 }
 
 /** 兼容旧调用：`speak(text, "real")`。不阻塞 UI，统一走 Manbo。 */
-export function speak(text: string, style: "real" | "plain" = "real", speed = MIRA_RATE): void {
+export function speak(text: string, style: "real" | "plain" = "real", speed?: number): void {
   void playMira(text, { style, speed });
 }

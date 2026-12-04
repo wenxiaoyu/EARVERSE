@@ -3,6 +3,8 @@ import sys
 import pathlib
 import time
 
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from app.speech.cache import DiskTtsCache
@@ -10,20 +12,28 @@ from app.speech.cache import DiskTtsCache
 
 def test_key_stable_and_sensitive():
     k = DiskTtsCache.key
-    a = k("stella", "plain", 0.96, "Hello there.")
-    b = k("stella", "plain", 0.96, "Hello there.")
+    a = k("stella", "plain", "Hello there.")
+    b = k("stella", "plain", "Hello there.")
     assert a == b
-    assert a != k("tide", "plain", 0.96, "Hello there.")
-    assert a != k("stella", "real", 0.96, "Hello there.")
-    assert a != k("stella", "plain", 1.0, "Hello there.")
-    assert a != k("stella", "plain", 0.96, "Hello there!")
-    # 浮点噪声归一
-    assert a == k("stella", "plain", 0.9600001, "Hello there.")
+    assert a != k("tide", "plain", "Hello there.")
+    assert a != k("stella", "real", "Hello there.")
+    assert a != k("stella", "plain", "Hello there!")
+    # 首尾空白归一（同向于实际存储的 strip）
+    assert a == k("stella", "plain", "  Hello there.  ")
+
+
+def test_key_ignores_speed():
+    """语速只影响前端 playbackRate，不产生新音频。"""
+    key = DiskTtsCache.key("stella", "plain", "Hello there.")
+    assert key == DiskTtsCache.key("stella", "plain", "Hello there.")
+    # 签名里已没有 speed 位置参数，旧的四参调用会报 TypeError
+    with pytest.raises(TypeError):
+        DiskTtsCache.key("stella", "plain", 0.96, "Hello there.")
 
 
 def test_put_get_roundtrip(tmp_path):
     c = DiskTtsCache(tmp_path)
-    key = DiskTtsCache.key("stella", "plain", 0.96, "Good morning.")
+    key = DiskTtsCache.key("stella", "plain", "Good morning.")
     assert c.get(key) is None
     c.put(key, b"RIFFdata", "audio/wav")
     got = c.get(key)
@@ -33,7 +43,7 @@ def test_put_get_roundtrip(tmp_path):
 
 def test_mp3_extension_preserved(tmp_path):
     c = DiskTtsCache(tmp_path)
-    key = DiskTtsCache.key("alloy", "real", 1.0, "Hi.")
+    key = DiskTtsCache.key("alloy", "real", "Hi.")
     c.put(key, b"ID3data", "audio/mpeg")
     assert (tmp_path / f"{key}.mp3").exists()
     assert c.get(key) == (b"ID3data", "audio/mpeg")

@@ -1,0 +1,16 @@
+schema: spec-driven
+created: 2026-12-04
+workflow:
+  current_phase: apply
+  schema: spec-driven
+  schema_selection_reason: "TTS 引擎切换（edge-tts 默认 + DeepSeek 回退），涉及后端配置模型 + TTS 分派 + 前端设置面板，spec-driven 足够；探索与方案已在主会话完成并经用户确认"
+  phases:
+    explore: { status: passed }
+    propose: { status: passed }
+    apply: { status: in_progress }
+    review: { status: pending }
+    verify: { status: pending }
+    archive: { status: pending }
+  review_results:
+    explore: { passed: true, retries: 0 }
+    propose: { passed: true, retries: 0, feedback: "用户确认：全 47 英文音色、rate 折叠到高级、默认 edge 开启" }

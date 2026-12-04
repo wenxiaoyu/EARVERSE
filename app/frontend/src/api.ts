@@ -97,11 +97,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ domain, history }),
     }),
+  edgeVoices: () => json<{ voices: any[] }>("/api/speech/edge-voices"),
   speechTts: (text: string) =>    track((async () => {
       const res = await fetch("/api/speech/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, style: "plain", speed: 0.96 }),
+        body: JSON.stringify({ text, style: "plain", voice: currentVoice() }),
       });
       if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
       return res.blob();
@@ -147,6 +148,7 @@ export const api = {
 };
 
 import { speak as miraSpeak } from "./voice";
+import { currentVoice } from "./voicePrefs";
 
 /** 播放发音：遵循设置页的音色/语速/音高/口语化。speed 为相对倍率。 */
 export function speak(text: string, style: "real" | "plain" = "real", speed = 0.96) {

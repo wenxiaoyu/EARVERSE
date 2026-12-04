@@ -49,6 +49,25 @@ def test_tts_payload_openai():
     assert p["model"] == "tts-1" and p["input"] == "hi"
 
 
+def test_tts_payload_has_no_speed():
+    """语速只由前端 playbackRate 控制，服务端不按语速合成（否则缓存会按档位分裂）。"""
+    cfg = AudioConfig(tts_voice="alloy")
+    assert "speed" not in tts.build_tts_payload("hi", "https://api.deepseek.com/v1", cfg)
+    assert "speed" not in tts.build_tts_payload("hi", "https://api.openai.com/v1", cfg)
+
+
+def test_effective_voice_normalizes_for_cache_key():
+    ds = AudioConfig(base_url="https://api.deepseek.com/v1", tts_voice="alloy")
+    assert tts.effective_voice(ds, "stella") == "stella"
+    assert tts.effective_voice(ds, "tide") == "tide"
+    assert tts.effective_voice(ds, None) == "stella"
+
+    # 非 DeepSeek 供应商不认 stella/tide，缓存 key 必须归一到配置音色
+    oa = AudioConfig(base_url="https://api.openai.com/v1", tts_voice="alloy")
+    assert tts.effective_voice(oa, "tide") == "alloy"
+    assert tts.effective_voice(oa, "stella") == "alloy"
+
+
 def test_validate_pack_drops_empty_and_rebuilds_options():
     data = {"items": [
         {"w": "available", "zh": "有空的", "options": ["x"], "answer_index": 9},

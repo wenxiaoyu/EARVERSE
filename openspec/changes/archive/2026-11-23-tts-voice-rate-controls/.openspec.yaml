@@ -1,0 +1,17 @@
+schema: spec-driven
+created: 2026-11-23
+workflow:
+  current_phase: archive
+  schema: ade-quick
+  schema_selection_reason: "小功能 / 调整 / 配置类改动，ade-quick 流程（proposal + tasks 轻量版）"
+  phases:
+    explore: { status: skipped, fast_path: true }
+    propose: { status: passed }
+    apply: { status: passed }
+    review: { status: passed }
+    verify: { status: passed }
+    archive: { status: in_progress }
+  review_results:
+    apply: { passed: true, retries: 0 }
+    review: { passed: true, retries: 0 }
+    verify: { passed: true, retries: 0 }

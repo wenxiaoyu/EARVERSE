@@ -35,9 +35,19 @@ class AudioConfig:
 
 
 @dataclass
+class EdgeTtsConfig:
+    """Edge TTS（微软在线朗读）参数。免费、无需 Key。"""
+    voice: str = "en-US-AriaNeural"   # 默认美音女声（贴近原 Stella）
+    rate: str = "+0%"                  # 合成语速基调，如 +10% / -20%
+    volume: str = "+0%"                # 音量，如 +0% / -10%
+    pitch: str = "+0Hz"                # 音高，如 +5Hz / -5Hz
+
+
+@dataclass
 class SpeechConfig:
-    tts_provider: str = "openai"
+    tts_provider: str = "edge"         # "edge"(默认) | "openai"(DeepSeek/OpenAI 兼容)
     asr_provider: str = "whisper"
+    edge: EdgeTtsConfig = field(default_factory=EdgeTtsConfig)
 
 
 @dataclass
@@ -117,6 +127,25 @@ def _apply_dict(cfg: AppConfig, raw: dict) -> None:
     for key in ("tts_provider", "asr_provider"):
         if key in speech and speech[key] is not None:
             setattr(cfg.speech, key, str(speech[key]).strip())
+    edge = speech.get("edge") or {}
+    for key in ("voice", "rate", "volume", "pitch"):
+        if key in edge and edge[key] is not None:
+            setattr(cfg.speech.edge, key, str(edge[key]).strip())
+
+
+def apply_speech_patch(cfg: AppConfig, patch: dict) -> None:
+    """应用来自设置页的 speech 补丁（TTS 引擎开关 + Edge 参数）。
+
+    规则同 apply_llm_patch：值为空/None 视为"不修改"。
+    """
+    patch = patch or {}
+    for key in ("tts_provider", "asr_provider"):
+        if key in patch and patch[key] is not None and str(patch[key]).strip():
+            setattr(cfg.speech, key, str(patch[key]).strip())
+    edge = patch.get("edge") or {}
+    for key in ("voice", "rate", "volume", "pitch"):
+        if key in edge and edge[key] is not None and str(edge[key]).strip():
+            setattr(cfg.speech.edge, key, str(edge[key]).strip())
 
 
 def apply_llm_patch(cfg: AppConfig, patch: dict) -> None:
