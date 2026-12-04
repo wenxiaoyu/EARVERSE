@@ -1,11 +1,12 @@
-// 更新提醒：查 Gitee raw 上的 version.json → 百度网盘下载（国内直连，无需备案）。
-// 版本文件：仓库根目录 version.json，形如
-//   { "version": "0.1.1", "pan": "https://pan.baidu.com/s/xxx", "code": "abcd" }
+// 更新提醒：查 Gitee raw 上的 version.json → GitHub Release 下载。
+// 版本检查走 Gitee（国内稳定、小文件）；下载走 GitHub Release（免客户端直下）。
+// 版本文件：仓库根目录 version.json，形如 { "version": "0.1.6" }
 const https = require("https");
-const { app, dialog, shell, clipboard } = require("electron");
+const { app, dialog, shell } = require("electron");
 
 // raw.giteeusercontent.com 国内可访问；必要时自动跟随重定向
 const VERSION_URL = "https://raw.giteeusercontent.com/fish/earverse/raw/main/version.json";
+const GITHUB_RELEASES = "https://github.com/wenxiaoyu/EARVERSE/releases";
 
 function versionParts(v) {
   return String(v || "")
@@ -55,6 +56,27 @@ function fetchJson(url, redirects = 3) {
   });
 }
 
+// 按平台构造 GitHub Release 直链（产物命名见 build-desktop.yml / electron-builder.yml）
+function downloadLinks(latest) {
+  const v = String(latest || "").trim();
+  const page = `${GITHUB_RELEASES}/tag/v${v}`;
+  if (process.platform === "darwin") {
+    return {
+      label: `macOS（EARVERSE-macOS-${v}.zip）`,
+      url: `${GITHUB_RELEASES}/download/v${v}/EARVERSE-macOS-${v}.zip`,
+      page,
+    };
+  }
+  if (process.platform === "win32") {
+    return {
+      label: `Windows（EARVERSE-Windows-${v}.exe）`,
+      url: `${GITHUB_RELEASES}/download/v${v}/EARVERSE-Windows-${v}.exe`,
+      page,
+    };
+  }
+  return { label: "Release 页", url: page, page };
+}
+
 async function checkForUpdate({ silent = false } = {}) {
   let info;
   try {
@@ -86,26 +108,20 @@ async function checkForUpdate({ silent = false } = {}) {
   }
 
   if (isNewer(latest, current)) {
-    const pan = String((info && info.pan) || "").trim();
-    const code = String((info && info.code) || "").trim();
+    const dl = downloadLinks(latest);
     const { response } = await dialog.showMessageBox({
       type: "info",
       title: "发现新版本",
       message: `新版本 ${latest} 已发布`,
-      detail: `当前版本 ${current}\n下载：百度网盘${code ? `（提取码 ${code}）` : ""}`,
-      buttons: ["立即下载", "稍后"],
+      detail: `当前版本 ${current}\n下载：GitHub Release\n${dl.label}`,
+      buttons: ["立即下载", "打开 Release 页", "稍后"],
       defaultId: 0,
-      cancelId: 1,
+      cancelId: 2,
     });
     if (response === 0) {
-      if (code) {
-        try {
-          clipboard.writeText(code);
-        } catch (_) {
-          /* 忽略剪贴板失败，提取码已显示在弹窗里 */
-        }
-      }
-      if (pan) shell.openExternal(pan);
+      shell.openExternal(dl.url);
+    } else if (response === 1) {
+      shell.openExternal(dl.page);
     }
     return { hasUpdate: true, latest };
   }

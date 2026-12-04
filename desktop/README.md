@@ -50,25 +50,25 @@ Gitee Go 仅提供 Linux runner，**无法构建 macOS dmg**；`.workflow/build-
 桌面应用内置**更新提醒**（不做自动更新，未签名无法自动更新）：
 
 - 启动后延迟静默检查一次；托盘菜单里也有「检查更新」
-- 统一读 Gitee raw 上的 `version.json`（国内可访问，无需备案）
-- 发现新版本 → 弹窗提示，点「立即下载」**自动复制提取码**并打开百度网盘链接
+- 统一读 Gitee raw 上的 `version.json`（国内可访问、小文件稳定）
+- 发现新版本 → 弹窗提示，点「立即下载」直接打开 **GitHub Release 对应平台的安装包直链**
 
 ### 版本文件（仓库根目录 `version.json`）
 
 ```json
 {
-  "version": "0.1.1",
-  "pan": "https://pan.baidu.com/s/你的分享链接",
-  "code": "提取码"
+  "version": "0.1.6",
+  "pan": "https://github.com/wenxiaoyu/EARVERSE/releases/latest"
 }
 ```
 
+> `pan` 字段仅用于兼容旧版客户端（旧版把它当下载链接）；新版按 `version` 自动构造 GitHub Release 直链（macOS zip / Windows exe）。
+
 ### 发版流程
 
-1. GitHub Actions 出包 → 下载 dmg/exe
-2. 上传百度网盘 → 生成分享链接 + 提取码
-3. 更新 `version.json` 的 `version`/`pan`/`code` → 提交推送（Gitee）
-4. 用户端自动收到更新提醒
+1. 升版本号 + 打 tag `v*` → GitHub Actions 出包并自动创建 GitHub Release
+2. 更新 `version.json` 的 `version` → 提交推送（Gitee + GitHub）
+3. 用户端自动收到更新提醒，点「立即下载」走 GitHub Release 直链
 
 ## macOS 签名 + 公证（正式分发必做）
 
