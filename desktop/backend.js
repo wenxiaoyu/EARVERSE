@@ -78,15 +78,33 @@ function run(log, cmd, args) {
   });
 }
 
-// 打包态首次启动：用内置 Python 建 venv + 离线安装依赖（wheels 随包分发）
+// 打包态首次启动：用内置 Python 建 venv + 离线安装依赖（wheels 随包分发）。
+// 注意：python -m venv 会把 venv/bin/python 做成指向内置 Python 的符号链接，
+// 而内置 Python 位于 app 包内，app 一旦被移动/重装（如构建目录 → /Applications），
+// 旧链接就断链。因此这里记录“创建时用的 basePython 路径”，每次启动校验：
+// 路径变了或 venv 的 python 不可用，就删掉重建。
 async function ensureRuntimeVenv(log) {
   if (!isPackaged()) return; // 开发态直接用仓库 .venv
   const dir = runtimeVenvDir();
   const done = path.join(path.dirname(dir), ".bootstrapped");
-  if (fs.existsSync(done)) return;
+  const basePython = bundledPython();
+
+  let marker = "";
+  try {
+    marker = fs.readFileSync(done, "utf8").trim();
+  } catch {
+    /* 无标记 */
+  }
+  const venvUsable = fs.existsSync(runtimePython());
+  if (marker === basePython && venvUsable) return;
+
+  if (fs.existsSync(dir)) {
+    log.write("[backend] 运行时路径变化或 venv 失效，重建 venv …\n");
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  fs.rmSync(done, { force: true });
 
   log.write(`[backend] 首次启动：在 ${dir} 建立运行时 venv …\n`);
-  const basePython = bundledPython();
   await run(log, basePython, ["-m", "venv", dir]);
 
   const py = runtimePython();
@@ -96,7 +114,7 @@ async function ensureRuntimeVenv(log) {
     "-m", "pip", "install", "--disable-pip-version-check",
     "--no-index", "--find-links", wheels, "-r", req,
   ]);
-  fs.writeFileSync(done, "ok");
+  fs.writeFileSync(done, basePython);
   log.write("[backend] 运行时 venv 就绪\n");
 }
 
