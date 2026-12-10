@@ -1,10 +1,11 @@
 """单词记忆的 AI 增强层（task：AI 记忆闭环 + Manbo 讲师）。
 
-4 个功能，全部「可降级」：llm 为 None 或调用失败时返回 None，前端隐藏对应区块。
+全部「可降级」：llm 为 None 或调用失败时返回 None，前端隐藏对应区块。
 - context_card   ：语境卡（英文真实对话，词不离句）
 - root_lecture   ：词根串讲（中文，词根故事串起家族词）
 - memory_hook    ：动态记忆钩子（中文，答错时换新角度联想）
-- manbo_explain  ：Manbo 英文讲解（全英文 + 简单词 + 可点看翻译）
+- phonics        ：发音拆解（音节/元音/辅音/重音，自然拼读）
+- manbo_explain  ：Manbo 发音优先讲解（{text 中英混合, spoken 纯英文播报}）
 
 带简单内存缓存（同一词同一功能只生成一次），避免反复调 LLM。
 """
@@ -131,39 +132,183 @@ async def memory_hook(llm: LLMClient | None, entry: dict[str, Any],
     return _remember("hook", word, await _gen(llm, messages, max_tokens=200))
 
 
-async def manbo_explain(llm: LLMClient | None, entry: dict[str, Any]) -> str | None:
-    """Manbo 连贯英文讲解：释义 → 例句 → 自然引出语境对话（词不离境）。"""
+async def phonics(llm: LLMClient | None, entry: dict[str, Any]) -> dict[str, Any] | None:
+    """发音拆解：音节划分 + 每音节元音/辅音读音 + 重音标记（可降级，None 隐藏）。"""
     word = entry.get("word", "")
-    hit = _remember("manbo", word, None)
+    hit = _remember("phonics", word, None)
     if hit is not None:
-        return hit
+        try:
+            return json.loads(hit)
+        except Exception:
+            return None
+    messages = [
+        {"role": "system",
+         "content": "你是英语发音教学专家，擅长音节划分与自然拼读（phonics）。"},
+        {"role": "user",
+         "content": f"""单词：{word}
+音标：{entry.get('ipa', '')}
+
+请按自然拼读拆解这个单词，帮助学习者通过「读音」记住它（而不是拼字母）：
+1. syllables：用连字符划分音节（如 un-der-stand）
+2. stress：一句中文说明重音在哪个音节
+3. parts：数组，每个音节一项，含 part（音节拼写）、sound（该音节音标）、hint（中文提示：元音/辅音怎么读）
+
+只输出 JSON：{{"syllables": "...", "stress": "...", "parts": [{{"part": "...", "sound": "...", "hint": "..."}}]}}""",
+        },
+    ]
+    text = await _gen(llm, messages, max_tokens=400)
+    if not text:
+        return None
+    try:
+        data = json.loads(_extract_json(text))
+    except Exception:
+        return None
+    if (not data.get("syllables") or not isinstance(data.get("parts"), list)
+            or not data["parts"]):
+        return None
+    _remember("phonics", word, json.dumps(data, ensure_ascii=False))
+    return data
+
+
+def _strip_ipa(text: str) -> str:
+    """去除英文播报文本里残留的 IPA 音标（/.../）：TTS 无法正确读音标，会拼成 slash。"""
+    t = re.sub(r"/[^\s/]+/", "", text or "")
+    return re.sub(r"\s{2,}", " ", t).strip()
+
+
+async def _manbo_english(llm: LLMClient | None, entry: dict[str, Any],
+                         ph: dict[str, Any] | None) -> str | None:
+    """Manbo 纯英文有声讲解（spoken）：先示范读音（音节/元音/重音，真实词参照），再释义例句。
+
+    有声发音拆解的关键：TTS 读不了 IPA 音标，所以 prompt 要求 LLM 用「真实词参照」
+    （如 "the a sounds like the a in cat"）来示范元音，让学习者直接听到正确发音。
+    """
+    word = entry.get("word", "")
     scene = (entry.get("scene") or "").strip()
     scene_hint = ""
     if scene and scene != "general":
         scene_hint = f"- Scene for the conversation: {SCENE_LABELS.get(scene, scene)}."
+    ph_line = ""
+    if ph:
+        ph_line = f"- Syllables (say them separately): {ph.get('syllables', '')}."
     messages = [
         {"role": "system",
-         "content": ("你是 Manbo，一个只说英语的英语老师。你用最简单的英语讲解单词，"
-                     "并自然地把单词放进真实对话里演示。耐心、清晰、鼓励，绝不说中文。")},
+         "content": ("你是 Manbo，一个只说英语的英语发音老师。你先示范单词的读音"
+                     "（按音节拆开、说清元音/辅音/重音怎么读，让学习者容易模仿），"
+                     "再用最简单的英语给释义和例句。耐心、清晰、鼓励，绝不说中文。")},
         {"role": "user",
-         "content": f"""Teach the word "{word}" in simple English, then show it in a real conversation.
+         "content": f"""Teach the word "{word}" pronunciation-first, then meaning.
 
 - Word: {word} ({entry.get('ipa', '')})
 - Part of speech: {entry.get('pos', '')}
 - Chinese meaning (for your reference only, do NOT say it): {entry.get('zh', '')}
 - Example sentence: {entry.get('example', '')}
 - Word root (mention briefly if it helps): {entry.get('breakdown') or 'none'}
+{ph_line}
 {scene_hint}
 
 Write ONE flowing, connected explanation (no numbering, no labels), like a real teacher:
-1. Start with what it means in simple English (basic words only).
-2. Give one short example.
-3. Then naturally transition into a short 2-3 turn conversation showing the word in real use. Use a natural lead-in like "Now listen to how it sounds in real life:" followed by the conversation. Do NOT write "A:" / "B:" labels — use quotation marks around each speaker's words with a natural pause, so it reads smoothly as one flowing passage.
+1. Start by sounding out the word syllable by syllable — clearly demonstrate how the vowels are pronounced so the learner can hear and copy them. IMPORTANT: never write IPA symbols like /æ/; instead use real reference words, e.g. "the a sounds like the a in cat", "the er is a weak sound like the er in teacher", "stress the second syllable".
+2. Give what it means in simple English (basic words only).
+3. Give one short example.
+4. Then naturally transition into a short 2-3 turn conversation showing the word in real use. Use a natural lead-in like "Now listen to how it sounds in real life:" followed by the conversation. Use quotation marks around each speaker's words, no "A:" / "B:" labels.
 
-Rules: only English, basic words, warm encouraging tone, under 120 words total. The conversation must feel natural and connected to the explanation (not a separate block).""",
+Rules: only English, basic words, warm encouraging tone, under 140 words total, no IPA symbols. The conversation must feel natural and connected to the explanation (not a separate block).""",
         },
     ]
-    return _remember("manbo", word, await _gen(llm, messages, max_tokens=500))
+    text = await _gen(llm, messages, max_tokens=600)
+    return _strip_ipa(text) if text else None
+
+
+async def manbo_explain(llm: LLMClient | None, entry: dict[str, Any]) -> dict[str, Any] | None:
+    """Manbo 有声讲解：{text: 纯英文讲解, spoken: 纯英文播报}（中文拆解由发音拆解区块承担，不重复）。"""
+    word = entry.get("word", "")
+    hit = _remember("manbo2", word, None)
+    if hit is not None:
+        try:
+            return json.loads(hit)
+        except Exception:
+            return None
+    ph = await phonics(llm, entry) if llm is not None else None
+    spoken = await _manbo_english(llm, entry, ph)
+    if spoken is None:
+        return None
+    out = {"text": spoken, "spoken": spoken}
+    _remember("manbo2", word, json.dumps(out, ensure_ascii=False))
+    return out
+
+
+# ---------------------------------------------------------------- 单词讲义稿
+
+LECTURE_SYSTEM = """你是 Manbo，耳界（EARVERSE）的英语单词导师，一个温暖、耐心、带一点幽默的陪练伙伴。你为学习者写一份单词「讲义稿」，你自己用英语朗读（en），学习者对照中文阅读（zh）。
+
+# 讲义必须按顺序覆盖
+1. 读音与音标：把单词按音节拆开，逐个说清元音、辅音怎么发、重音落在哪。这就是在讲解音标，但必须用「真实词参照」来描述发音，例如「the a sounds like the a in cat」「the er is a weak sound like the er in teacher」。严禁写出任何音标符号（/æ/、/ˈbæn/ 之类），因为朗读引擎读不了符号。
+2. 记忆法：你判断最适合这个单词的一种记忆法（拆分 / 谐音 / 词根 / 场景 / 联想，任选其一），用最简单的话讲清「怎么记住它」。
+3. 释义：用最简单的英文说清意思。
+4. 例句：给一个真实、简短、地道的英文例句。
+
+# 输出格式
+只输出一个 JSON，不要任何其它文字、不要 markdown 代码块：
+{"lines": [{"en": "英文一句", "zh": "中文对照一句"}]}
+
+# 规则
+- 共 8～14 行。
+- 每行 en 是一句自然、简短的英文（像老师边讲边示范，不是编号列表）；把全部 en 连起来应是一段流畅、连贯、可直接朗读的口语讲义。
+- 每行 zh 是该句 en 的中文对照，口语化、精炼、忠实。
+- en 只写英文、用基本词汇；zh 只写中文。
+- 只输出 JSON，不要任何解释。"""
+
+
+async def lecture(llm: LLMClient | None, entry: dict[str, Any]) -> dict[str, Any] | None:
+    """单词讲义稿：LLM 判断记忆法，输出中英对照 lines + 纯英文 spoken（可降级，None 隐藏）。"""
+    word = entry.get("word", "")
+    hit = _remember("lecture", word, None)
+    if hit is not None:
+        try:
+            return json.loads(hit)
+        except Exception:
+            return None
+    if llm is None:
+        return None
+    ctx = [
+        f"word: {word}",
+        f"ipa: {entry.get('ipa', '')}",
+        f"pos: {entry.get('pos', '')}",
+        f"中文: {entry.get('zh', '')}",
+        f"例句: {entry.get('example', '')}",
+        f"例句中文: {entry.get('example_zh', '')}",
+        f"词根拆解: {entry.get('breakdown') or '无'}",
+        f"场景: {entry.get('image') or '无'}",
+    ]
+    messages = [
+        {"role": "system", "content": LECTURE_SYSTEM},
+        {"role": "user", "content": "【当前单词】\n" + "\n".join(ctx) +
+         "\n\n请为这个单词写讲义稿（中英对照，8～14 行）。"},
+    ]
+    text = await _gen(llm, messages, max_tokens=900)
+    if not text:
+        return None
+    try:
+        data = json.loads(_extract_json(text))
+    except Exception:
+        return None
+    raw_lines = data.get("lines") if isinstance(data, dict) else None
+    if not isinstance(raw_lines, list) or not raw_lines:
+        return None
+    lines: list[dict[str, str]] = []
+    for ln in raw_lines:
+        if not isinstance(ln, dict):
+            continue
+        en = _strip_ipa(str(ln.get("en") or "").strip())
+        zh = str(ln.get("zh") or "").strip()
+        if en and zh:
+            lines.append({"en": en, "zh": zh})
+    if not lines:
+        return None
+    out = {"lines": lines, "spoken": " ".join(l["en"] for l in lines)}
+    _remember("lecture", word, json.dumps(out, ensure_ascii=False))
+    return out
 
 
 # ---------------------------------------------------------------- 客观测试出题

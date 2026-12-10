@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, speak } from "../api";
-import { playMira } from "../voice";
+import { playMira, stopMira } from "../voice";
 import { toast } from "../toast";
-import ZhHint from "../components/ZhHint";
 import MascotAvatar from "../components/MascotAvatar";
-import { MiraFace } from "../components/TeacherAvatar";
+import WordManboChat from "../components/WordManboChat";
 
 type WordItem = {
   word: string;
@@ -106,13 +105,23 @@ function WordParts({ item }: { item: WordItem }) {
   );
 }
 
-type Phase = "learning" | "revealed" | "quiz" | "answered";
+type Phase = "revealed" | "quiz" | "answered";
+type LearnMode = "memorize" | "test";
 
-function WordCard({ item, tag, onRated }: {
-  item: WordItem; tag: string; onRated: () => void;
+const RATING_LABEL: Record<string, string> = {
+  again: "忘了", hard: "勉强", good: "会", easy: "很熟",
+};
+const RATING_ORDER = ["again", "hard", "good", "easy"] as const;
+
+function WordCard({ item, tag, mode, isLast, onMemorized, onRated }: {
+  item: WordItem;
+  tag: string;
+  mode: LearnMode;
+  isLast: boolean;
+  onMemorized: () => void;
+  onRated: (rating: string) => void;
 }) {
-  const isNew = tag === "新词";
-  const [phase, setPhase] = useState<Phase>(isNew ? "learning" : "quiz");
+  const [phase, setPhase] = useState<Phase>(mode === "test" ? "quiz" : "revealed");
   const [quizTypes] = useState<QuizType[]>(() => pickQuizTypes());
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [quizIndex, setQuizIndex] = useState(0);
@@ -122,15 +131,21 @@ function WordCard({ item, tag, onRated }: {
   const [quizStart, setQuizStart] = useState(0);
   const [spellInput, setSpellInput] = useState("");
 
-  const [manbo, setManbo] = useState("");
-  const [manboLoading, setManboLoading] = useState(false);
-  const [manboSpeaking, setManboSpeaking] = useState(false);
-  const [manboAmp, setManboAmp] = useState(0);
   const [hook, setHook] = useState("");
+  const [rating, setRating] = useState("good");
+  const [suggested, setSuggested] = useState("good");
+  const [lecture, setLecture] = useState<{ lines: { en: string; zh: string }[]; spoken: string } | null>(null);
+  const [lectureLoading, setLectureLoading] = useState(false);
+  const [lectureError, setLectureError] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [amp, setAmp] = useState(0);
+  const [chatOpen, setChatOpen] = useState(false);
+  const aliveRef = useRef(true);
 
-  // 复习词：直接进入测试；新词：揭晓后加载语境
+  // 测试阶段：加载当前题目
   useEffect(() => {
-    if (phase !== "quiz") return;
+    if (mode !== "test" || phase !== "quiz") return;
     const t = quizTypes[quizIndex];
     if (!t || quizzes[quizIndex]) return;
     api.wordsQuiz(item.word, t).then((q) => {
@@ -141,53 +156,71 @@ function WordCard({ item, tag, onRated }: {
       });
       setQuizStart(performance.now());
     }).catch(() => toast("出题失败"));
-  }, [phase, quizIndex, quizTypes, quizzes, item.word]);
+  }, [mode, phase, quizIndex, quizTypes, quizzes, item.word]);
 
-  const playManbo = useCallback((text: string) => {
-    setManboSpeaking(true);
-    playMira(text, {
-      style: "real",
-      onAmplitude: setManboAmp,
-      onend: () => { setManboSpeaking(false); setManboAmp(0); },
-    });
+  // 挂载存活标记：切词卸载时停止上一段 Manbo 讲义
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; stopMira(); };
   }, []);
 
-  const askManbo = useCallback(async () => {
-    if (manboLoading) return;
-    if (manbo) { playManbo(manbo); return; }
-    setManboLoading(true);
-    try {
-      const r = await api.wordsManbo(item.word);
-      if (r?.text) { setManbo(r.text); playManbo(r.text); }
-    } catch {
-      toast("Manbo 讲解失败（未配置 AI？）");
-    } finally {
-      setManboLoading(false);
-    }
-  }, [item.word, manbo, manboLoading, playManbo]);
+  const fetchLecture = useCallback(() => {
+    setLectureLoading(true);
+    setLectureError(false);
+    api.wordsLecture(item.word).then((r) => {
+      if (!aliveRef.current) return;
+      if (r?.spoken) {
+        setLecture(r);
+        setSpeaking(true);
+        playMira(r.spoken, {
+          style: "real",
+          onAmplitude: setAmp,
+          onend: () => { if (aliveRef.current) { setSpeaking(false); setAmp(0); } },
+        });
+      } else {
+        setLectureError(true);
+      }
+    }).catch(() => { if (aliveRef.current) setLectureError(true); })
+      .finally(() => { if (aliveRef.current) setLectureLoading(false); });
+  }, [item.word]);
 
-  // 客观判分：逐题记录，全部答完后综合 → rating 映射更新 SRS
+  // 背诵阶段：揭晓后自动拉讲义稿并播报
+  useEffect(() => {
+    if (mode !== "memorize" || phase !== "revealed") return;
+    fetchLecture();
+  }, [mode, phase, fetchLecture]);
+
+  const replay = useCallback(() => {
+    if (!lecture?.spoken) return;
+    setSpeaking(true);
+    playMira(lecture.spoken, {
+      style: "real",
+      onAmplitude: setAmp,
+      onend: () => { if (aliveRef.current) { setSpeaking(false); setAmp(0); } },
+    });
+  }, [lecture]);
+
+  // 客观判分：逐题记录，全部答完后给出建议档位（不立即更新 SRS，等用户自评）
   const submitQuiz = useCallback((ok: boolean) => {
     const results = [...quizResults, ok];
     setQuizResults(results);
     if (quizIndex + 1 < quizTypes.length) {
-      // 还有下一题
       setQuizIndex(quizIndex + 1);
       setSelected(null);
       setSpellInput("");
     } else {
-      // 全部答完：综合判分
       const allCorrect = results.every(Boolean);
       setResult(allCorrect ? "correct" : "wrong");
-      setPhase("answered");
       const elapsed = performance.now() - quizStart;
-      const rating = allCorrect
+      const sug = allCorrect
         ? (elapsed < REACTION_FAST_MS * quizTypes.length ? "easy" : "good")
         : "again";
+      setSuggested(sug);
+      setRating(sug);
+      setPhase("answered");
       if (!allCorrect && !hook) {
         api.wordsHook(item.word, 2).then((r) => { if (r?.text) setHook(r.text); }).catch(() => {});
       }
-      api.wordsReview(item.word, rating).catch(() => {});
     }
   }, [quizIndex, quizTypes.length, quizResults, quizStart, item.word, hook]);
 
@@ -204,6 +237,12 @@ function WordCard({ item, tag, onRated }: {
     const input = spellInput.trim().toLowerCase();
     submitQuiz(input === String(q.answer).toLowerCase());
   }, [quizzes, quizIndex, spellInput, submitQuiz]);
+
+  // 四档自评确认：提交 SRS 并进入下一个词
+  const confirmRating = useCallback(() => {
+    api.wordsReview(item.word, rating).catch(() => {});
+    onRated(rating);
+  }, [item.word, rating, onRated]);
 
   return (
     <div className="wd-card">
@@ -224,67 +263,56 @@ function WordCard({ item, tag, onRated }: {
         </div>
       )}
 
-      {/* 新词：学习（认识） */}
-      {phase === "learning" && (
-        <div className="wd-reveal">
-          <p className="wd-hint">先回想这个词的意思，再揭晓答案</p>
-          <button className="btn primary" onClick={() => setPhase("revealed")}>显示释义</button>
-        </div>
-      )}
-
-      {/* 新词：揭晓学习信息 */}
-      {phase === "revealed" && (
-        <div className="wd-answer">
-          <div className="wd-zh">{item.zh}</div>
-          <div className="wd-ex">
-            <span className="wd-ex-en">{item.example}</span>
-            <span className="wd-ex-zh">{item.example_zh}</span>
+      {/* 背诵阶段：Manbo 讲义稿讲解（中英文对照点击展开） */}
+      {mode === "memorize" && phase === "revealed" && (
+        <div className="wd-lecture-stage">
+          <div className="wd-manbo-big">
+            <MascotAvatar mood="warm" gesture="open_palm" speaking={speaking} amplitude={amp} />
           </div>
-          {item.breakdown && <div className="wd-line"><b>拆解</b> {item.breakdown}</div>}
-          {(item.svg || item.image) && (
-            <div className="wd-line wd-image">
-              <b>画面</b>
-              {item.svg && (
-                <span className="wd-svg" dangerouslySetInnerHTML={{ __html: item.svg }} />
-              )}
-              {item.image && <span>{item.image}</span>}
+
+          {lectureLoading && <div className="wd-dim">Manbo 备课中…</div>}
+          {lectureError && (
+            <div className="wd-lecture-error">
+              <span>讲义生成失败</span>
+              <button className="btn sm" onClick={fetchLecture}>重试</button>
             </div>
           )}
-          {item.mnemonic && <div className="wd-line"><b>口诀</b> {item.mnemonic}</div>}
-          {item.etymology && <div className="wd-line"><b>词源</b> {item.etymology}</div>}
-          {!manbo && !manboLoading && (
-            <button className="wd-manbo-entry" onClick={askManbo}>
-              <MiraFace />
-              <span className="wd-manbo-entry-text">让 Manbo 讲这个单词</span>
-            </button>
+
+          {lecture && (
+            <div className="wd-lecture-actions">
+              <button className="btn ghost sm" onClick={replay}>{speaking ? "讲解中…" : "🔊 重听"}</button>
+              <button className="btn ghost sm" onClick={() => setShowTranscript((s) => !s)}>
+                中英文对照 {showTranscript ? "▴" : "▾"}
+              </button>
+              <button className="btn ghost sm" onClick={() => setChatOpen((c) => !c)}>
+                {chatOpen ? "收起对话" : "💬 和 Manbo 对话"}
+              </button>
+            </div>
           )}
-          {manboLoading && <div className="wd-dim">Manbo 思考中…</div>}
-          {manbo && (
-            <div className="wd-manbo-stage">
-              <div className="wd-manbo-avatar">
-                <MascotAvatar mood="warm" gesture="open_palm"
-                              speaking={manboSpeaking} amplitude={manboAmp} />
-              </div>
-              <div className="wd-manbo-body">
-                <div className="wd-line wd-manbo-text">
-                  <b>Manbo</b>
-                  <span>{manbo}</span>
-                  <ZhHint text={manbo} />
+
+          {showTranscript && lecture && (
+            <div className="wd-transcript">
+              {lecture.lines.map((l, i) => (
+                <div key={i} className="wd-transcript-line">
+                  <span className="wd-t-en">{l.en}</span>
+                  <span className="wd-t-zh">{l.zh}</span>
                 </div>
-                <button className="btn sm wd-manbo-replay" onClick={askManbo}>
-                  {manboSpeaking ? "讲解中…" : "🔊 再听一遍"}
-                </button>
-              </div>
+              ))}
             </div>
           )}
+
+          {chatOpen && <WordManboChat word={item.word} />}
+
           <div className="wd-quiz-start">
-            <button className="btn primary" onClick={() => setPhase("quiz")}>开始测试 →</button>
+            <button className="btn primary" onClick={onMemorized}>
+              {isLast ? "开始测试 →" : "下一个词 →"}
+            </button>
           </div>
         </div>
       )}
 
-      {/* 客观测试：多题连测 */}
-      {phase === "quiz" && (
+      {/* 测试阶段：出题 */}
+      {mode === "test" && phase === "quiz" && (
         <div className="wd-quiz">
           {(() => {
             const q = quizzes[quizIndex];
@@ -345,8 +373,8 @@ function WordCard({ item, tag, onRated }: {
         </div>
       )}
 
-      {/* 判分结果 */}
-      {phase === "answered" && (
+      {/* 测试阶段：判分 + 四档自评 */}
+      {mode === "test" && phase === "answered" && (
         <div className="wd-result">
           <div className={`wd-result-banner ${result}`}>
             {result === "correct" ? "✅ 答对了" : "❌ 答错了"}
@@ -362,7 +390,19 @@ function WordCard({ item, tag, onRated }: {
           {result === "wrong" && item.breakdown && (
             <div className="wd-line"><b>拆解</b> {item.breakdown}</div>
           )}
-          <button className="btn primary" onClick={onRated}>继续 →</button>
+          <div className="wd-rate">
+            <p className="wd-rate-hint">这个单词你掌握得怎么样？（已按答题结果预选）</p>
+            <div className="wd-rate-btns">
+              {RATING_ORDER.map((r) => (
+                <button key={r}
+                        className={`wd-rate-btn ${rating === r ? "active" : ""} ${suggested === r ? "sug" : ""}`}
+                        onClick={() => setRating(r)}>
+                  {RATING_LABEL[r]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button className="btn primary" onClick={confirmRating}>继续 →</button>
         </div>
       )}
     </div>
@@ -371,6 +411,7 @@ function WordCard({ item, tag, onRated }: {
 
 export default function Words() {
   const [tab, setTab] = useState<"learn" | "roots" | "list" | "stats">("learn");
+  const [mode, setMode] = useState<LearnMode>("memorize");
   const [queue, setQueue] = useState<WordItem[]>([]);
   const [reviewCount, setReviewCount] = useState(0);
   const [idx, setIdx] = useState(0);
@@ -391,6 +432,7 @@ export default function Words() {
       setReviewCount((p.review || []).length);
       setQueue([...(p.review || []), ...(p.new_words || [])]);
       setIdx(0);
+      setMode("memorize");
     } catch (e) {
       toast(`加载计划失败：${e instanceof Error ? e.message : "网络错误"}`);
     } finally {
@@ -423,7 +465,18 @@ export default function Words() {
   const current = queue[idx];
   const isReview = idx < reviewCount;
 
-  const advance = useCallback(() => {
+  // 背诵阶段：下一个词，末词进入测试阶段
+  const handleMemorized = useCallback(() => {
+    if (idx + 1 < queue.length) {
+      setIdx(idx + 1);
+    } else {
+      setMode("test");
+      setIdx(0);
+    }
+  }, [idx, queue.length]);
+
+  // 测试阶段：SRS 已在 WordCard 内提交，这里推进；末词完成 → 刷新
+  const handleRated = useCallback((_rating: string) => {
     if (idx + 1 < queue.length) {
       setIdx(idx + 1);
     } else {
@@ -492,7 +545,7 @@ export default function Words() {
     <div className="wd-wrap">
       <header className="wd-head">
         <h1>单词</h1>
-        <span className="wd-sub">词根串记 · 遗忘曲线 · 客观测试</span>
+        <span className="wd-sub">先背后测 · 四档自评 · 发音拆解</span>
       </header>
 
       <nav className="wd-tabs">
@@ -515,11 +568,13 @@ export default function Words() {
           ) : (
             <>
               <div className="wd-progress">
-                <span>第 {idx + 1} / {queue.length} 张卡</span>
+                <span>第 {idx + 1} / {queue.length} 张卡 · {mode === "memorize" ? "背诵" : "测试"}</span>
                 <span className={`wd-tag ${isReview ? "rev" : "new"}`}>{isReview ? "复习" : "新词"}</span>
               </div>
-              <WordCard key={`${current.word}-${idx}`} item={current}
-                        tag={isReview ? "复习" : "新词"} onRated={advance} />
+              <WordCard key={`${mode}-${current.word}-${idx}`} item={current}
+                        tag={isReview ? "复习" : "新词"} mode={mode}
+                        isLast={idx === queue.length - 1}
+                        onMemorized={handleMemorized} onRated={handleRated} />
             </>
           )}
         </div>

@@ -1,0 +1,17 @@
+schema: spec-driven
+created: 2026-12-04
+workflow:
+  current_phase: apply
+  schema: spec-driven
+  schema_selection_reason: "单词卡对话机器人，复用既有 Live 能力，spec-driven 足够；主会话已确认方案"
+  phases:
+    explore: { status: passed, completed_at: "2026-12-04T00:00:00Z" }
+    propose: { status: passed, completed_at: "2026-12-04T00:00:00Z" }
+    apply: { status: active }
+    review: { status: pending }
+    verify: { status: pending }
+    doc: { status: pending }
+    archive: { status: pending }
+  review_results:
+    explore: { passed: true, retries: 0 }
+    propose: { passed: true, retries: 0 }

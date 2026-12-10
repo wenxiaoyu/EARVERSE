@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-type Name = "today" | "assess" | "recite" | "words" | "scenario" | "coach" | "report" | "settings" | "about";
+type Name = "today" | "assess" | "recite" | "words" | "assoc" | "scenario" | "coach" | "report" | "settings" | "about";
 
 const PATHS: Record<Name, ReactElement> = {
   // 今天：日出 / 当天
@@ -32,6 +32,19 @@ const PATHS: Record<Name, ReactElement> = {
       <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
       <path d="M8.5 15V9.5L12 13l3.5-3.5V15" />
       <path d="M6.5 7h11" />
+    </>
+  ),
+  // 词库：联想簇（中心 + 环绕节点）
+  assoc: (
+    <>
+      <circle cx="12" cy="12" r="2.4" />
+      <circle cx="12" cy="4.6" r="1.6" />
+      <circle cx="18.6" cy="8.4" r="1.6" />
+      <circle cx="18.6" cy="15.6" r="1.6" />
+      <circle cx="12" cy="19.4" r="1.6" />
+      <circle cx="5.4" cy="15.6" r="1.6" />
+      <circle cx="5.4" cy="8.4" r="1.6" />
+      <path d="M12 9.6v-3.2M15.7 10.2l2.2-1.3M16.5 14.3l1.9 1.1M12 14.4v3.2M7.5 14.3l-1.9 1.1M8.3 10.2L6.1 8.9" />
     </>
   ),
   // 实战：群聊气泡

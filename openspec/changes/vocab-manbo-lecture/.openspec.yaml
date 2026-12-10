@@ -1,0 +1,17 @@
+schema: spec-driven
+created: 2026-12-10
+workflow:
+  current_phase: apply
+  schema: spec-driven
+  schema_selection_reason: "单词模块重构：讲义稿 prompt 已与用户逐字确认，spec-driven 足够"
+  phases:
+    explore: { status: passed, completed_at: "2026-12-10T00:00:00Z" }
+    propose: { status: passed, completed_at: "2026-12-10T00:00:00Z" }
+    apply: { status: active }
+    review: { status: pending }
+    verify: { status: pending }
+    doc: { status: pending }
+    archive: { status: pending }
+  review_results:
+    explore: { passed: true, retries: 0 }
+    propose: { passed: true, retries: 0 }

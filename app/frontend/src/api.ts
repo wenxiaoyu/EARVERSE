@@ -145,10 +145,27 @@ export const api = {
   wordsList: (status = "all") => json<{ items: any[] }>(`/api/words/list?status=${status}`),
   wordDetail: (word: string) => json<any>(`/api/words/${encodeURIComponent(word)}`),
   wordsContext: (word: string) => json<{ text: string }>(`/api/words/${encodeURIComponent(word)}/context`),
-  wordsManbo: (word: string) => json<{ text: string }>(`/api/words/${encodeURIComponent(word)}/manbo`),
+  wordsManbo: (word: string) => json<{ text: string; spoken?: string }>(`/api/words/${encodeURIComponent(word)}/manbo`),
+  wordsPhonics: (word: string) => json<{ syllables: string; stress: string; parts: { part: string; sound: string; hint: string }[] } | null>(`/api/words/${encodeURIComponent(word)}/phonics`),
+  wordsLecture: (word: string) => json<{ lines: { en: string; zh: string }[]; spoken: string }>(`/api/words/${encodeURIComponent(word)}/lecture`),
   wordsHook: (word: string, lapses = 2) => json<{ text: string }>(`/api/words/${encodeURIComponent(word)}/hook?lapses=${lapses}`),
   wordsRootLecture: (root: string) => json<{ text: string }>(`/api/words/roots/${encodeURIComponent(root)}/lecture`),
   wordsQuiz: (word: string, type = "en2zh") => json<any>(`/api/words/${encodeURIComponent(word)}/quiz?type=${type}`),
+  wordsChatStart: (word: string) =>
+    json<any>(`/api/words/${encodeURIComponent(word)}/chat/start`, { method: "POST" }),
+  wordsChatTurn: (word: string, text: string, history: any[] = []) =>
+    json<any>(`/api/words/${encodeURIComponent(word)}/chat/turn`, {
+      method: "POST", body: JSON.stringify({ text, history }),
+    }),
+
+  assocEntries: () => json<any>("/api/assoc/entries"),
+  assocDetail: (word: string) => json<any>(`/api/assoc/entries/${encodeURIComponent(word)}`),
+  assocGenerate: (word: string) =>
+    json<any>(`/api/assoc/entries/${encodeURIComponent(word)}/generate`, { method: "POST" }),
+  assocDelete: (word: string) =>
+    json<any>(`/api/assoc/entries/${encodeURIComponent(word)}`, { method: "DELETE" }),
+  assocReview: (word: string, rating: number) =>
+    json<any>("/api/assoc/review", { method: "POST", body: JSON.stringify({ word, rating }) }),
 
   seed: (name: string) => json<any>(`/api/seed/${name}`),
   minimalPairs: (domain: string, count = 8) => json<any>(`/api/minimal-pairs?domain=${domain}&count=${count}`),

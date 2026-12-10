@@ -42,8 +42,10 @@ from .speech import edge_voices as speech_edge_voices
 from .speech import tts as speech_tts
 from .storage import ProfileStorage
 from .training import loop as training
+from .assoc import service as assoc
 from .vocab import service as vocab
 from .vocab import ai as vocab_ai
+from .vocab import tutor as vocab_tutor
 
 # 数据目录：桌面版通过 EARVERSE_DATA_DIR 外置到系统用户数据目录；
 # 未设置时回落 app/backend/data，与既有 Web 安装行为完全一致。
@@ -1107,13 +1109,23 @@ async def words_context(word: str):
     return {"text": text or ""}
 
 
+@app.get("/api/words/{word}/phonics")
+async def words_phonics(word: str):
+    entry = vocab.word_detail(word)
+    if not entry:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    return await vocab_ai.phonics(_llm(), entry)
+
+
 @app.get("/api/words/{word}/manbo")
 async def words_manbo(word: str):
     entry = vocab.word_detail(word)
     if not entry:
         return JSONResponse({"error": "单词不存在"}, status_code=404)
-    text = await vocab_ai.manbo_explain(_llm(), entry)
-    return {"text": text or ""}
+    data = await vocab_ai.manbo_explain(_llm(), entry)
+    if not data:
+        return {"text": "", "spoken": ""}
+    return data
 
 
 @app.get("/api/words/{word}/hook")
@@ -1138,12 +1150,105 @@ async def words_quiz(word: str, type: str = "en2zh"):
     return quiz
 
 
+@app.get("/api/words/{word}/lecture")
+async def words_lecture(word: str):
+    entry = vocab.word_detail(word)
+    if not entry:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    cached = storage.word_lecture_get(entry["word"])
+    if cached:
+        return cached
+    data = await vocab_ai.lecture(_llm(), entry)
+    if not data:
+        return {"lines": [], "spoken": ""}
+    storage.word_lecture_save(entry["word"], data)
+    return data
+
+
 @app.get("/api/words/{word}")
 def words_word(word: str):
     d = vocab.word_detail(word)
     if not d:
         return JSONResponse({"error": "单词不存在"}, status_code=404)
     return d
+
+
+@app.post("/api/words/{word}/chat/start")
+async def words_chat_start(word: str):
+    entry = vocab.word_detail(word)
+    if not entry:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    return await vocab_tutor.start(_llm(), entry)
+
+
+@app.post("/api/words/{word}/chat/turn")
+async def words_chat_turn(word: str, request: Request):
+    entry = vocab.word_detail(word)
+    if not entry:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    body = await request.json()
+    return await vocab_tutor.turn(_llm(), entry, body.get("history") or [],
+                                  str(body.get("text") or ""))
+
+
+@app.post("/api/words/{word}/chat/turn/stream")
+async def words_chat_turn_stream(word: str, request: Request):
+    entry = vocab.word_detail(word)
+    if not entry:
+        return JSONResponse({"error": "单词不存在"}, status_code=404)
+    body = await request.json()
+
+    async def gen():
+        async for ev in vocab_tutor.stream_turn(
+            _llm(), entry, body.get("history") or [], str(body.get("text") or "")
+        ):
+            yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache"})
+
+
+# ---------------------------------------------------------------- 联想词库
+
+@app.get("/api/assoc/entries")
+def assoc_entries():
+    return assoc.list_entries(storage)
+
+
+@app.get("/api/assoc/entries/{word}")
+def assoc_entry_detail(word: str):
+    d = assoc.detail(storage, word)
+    if not d:
+        return JSONResponse({"error": "词条不存在"}, status_code=404)
+    return d
+
+
+@app.post("/api/assoc/entries/{word}/generate")
+async def assoc_generate(word: str):
+    if not assoc.valid_word(word):
+        return JSONResponse({"error": "请输入有效的英文单词"}, status_code=400)
+    try:
+        entry, existed = await assoc.generate(storage, _llm(), word)
+    except RuntimeError as e:
+        msg = str(e)
+        return JSONResponse({"error": msg}, status_code=400 if "未配置" in msg else 500)
+    return {"entry": entry, "existed": existed}
+
+
+@app.delete("/api/assoc/entries/{word}")
+def assoc_delete(word: str):
+    if not assoc.delete(storage, word):
+        return JSONResponse({"error": "词条不存在"}, status_code=404)
+    return {"ok": True}
+
+
+@app.post("/api/assoc/review")
+async def assoc_review(request: Request):
+    body = await request.json()
+    try:
+        return assoc.review(storage, body.get("word", ""), int(body.get("rating") or 0))
+    except (ValueError, TypeError) as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 # ---------------------------------------------------------------- 场景实战

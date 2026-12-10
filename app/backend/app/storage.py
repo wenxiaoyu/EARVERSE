@@ -45,6 +45,22 @@ CREATE TABLE IF NOT EXISTS recitation_attempts (
 );
 CREATE INDEX IF NOT EXISTS idx_recitation_attempts_domain
     ON recitation_attempts(domain, created_at);
+CREATE TABLE IF NOT EXISTS assoc_entries (
+    word       TEXT PRIMARY KEY,
+    data       TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS assoc_srs (
+    word       TEXT PRIMARY KEY,
+    data       TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS word_lectures (
+    word       TEXT PRIMARY KEY,
+    data       TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -285,3 +301,121 @@ class ProfileStorage:
                 if self._mem_conn is None:
                     conn.close()
         return [r["user_id"] for r in rows]
+
+    # ------------------------------------------------------------ 联想词库
+
+    def assoc_list(self) -> list[dict[str, Any]]:
+        with self._lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute(
+                    "SELECT data FROM assoc_entries ORDER BY created_at ASC"
+                ).fetchall()
+            finally:
+                if self._mem_conn is None:
+                    conn.close()
+        return [json.loads(r["data"]) for r in rows]
+
+    def assoc_get(self, word: str) -> dict[str, Any] | None:
+        with self._lock:
+            conn = self._connect()
+            try:
+                row = conn.execute(
+                    "SELECT data FROM assoc_entries WHERE word = ?", (word,)
+                ).fetchone()
+            finally:
+                if self._mem_conn is None:
+                    conn.close()
+        return json.loads(row["data"]) if row else None
+
+    def assoc_save(self, entry: dict[str, Any]) -> dict[str, Any]:
+        word = str(entry.get("word") or "").strip().lower()
+        entry["word"] = word
+        ts = models.now_iso()
+        created = str(entry.get("created_at") or ts)
+        entry["created_at"] = created
+        entry["updated_at"] = ts
+        payload = json.dumps(entry, ensure_ascii=False)
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "INSERT INTO assoc_entries (word, data, created_at, updated_at) "
+                    "VALUES (?, ?, ?, ?) "
+                    "ON CONFLICT(word) DO UPDATE SET data = excluded.data, "
+                    "updated_at = excluded.updated_at",
+                    (word, payload, created, ts),
+                )
+                conn.commit()
+            finally:
+                if self._mem_conn is None:
+                    conn.close()
+        return entry
+
+    def assoc_delete(self, word: str) -> bool:
+        with self._lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute("DELETE FROM assoc_entries WHERE word = ?", (word,))
+                conn.execute("DELETE FROM assoc_srs WHERE word = ?", (word,))
+                conn.commit()
+                return cur.rowcount > 0
+            finally:
+                if self._mem_conn is None:
+                    conn.close()
+
+    def assoc_srs_all(self) -> dict[str, dict[str, Any]]:
+        with self._lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute("SELECT word, data FROM assoc_srs").fetchall()
+            finally:
+                if self._mem_conn is None:
+                    conn.close()
+        return {r["word"]: json.loads(r["data"]) for r in rows}
+
+    def assoc_srs_save(self, word: str, state: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "INSERT INTO assoc_srs (word, data, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(word) DO UPDATE SET data = excluded.data, "
+                    "updated_at = excluded.updated_at",
+                    (word, json.dumps(state, ensure_ascii=False), models.now_iso()),
+                )
+                conn.commit()
+            finally:
+                if self._mem_conn is None:
+                    conn.close()
+        return state
+
+    # ------------------------------------------------------------ 单词讲义稿
+
+    def word_lecture_get(self, word: str) -> dict[str, Any] | None:
+        with self._lock:
+            conn = self._connect()
+            try:
+                row = conn.execute(
+                    "SELECT data FROM word_lectures WHERE word = ?", (word,)
+                ).fetchone()
+            finally:
+                if self._mem_conn is None:
+                    conn.close()
+        return json.loads(row["data"]) if row else None
+
+    def word_lecture_save(self, word: str, data: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "INSERT INTO word_lectures (word, data, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(word) DO UPDATE SET data = excluded.data, "
+                    "updated_at = excluded.updated_at",
+                    (word, json.dumps(data, ensure_ascii=False), models.now_iso()),
+                )
+                conn.commit()
+            finally:
+                if self._mem_conn is None:
+                    conn.close()
+        return data
