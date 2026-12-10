@@ -19,7 +19,7 @@ Pop-Location
 # 3) 依赖安装 + 图标
 Push-Location $DesktopDir
 if (-not (Test-Path "node_modules")) { npm install }
-node scripts\gen-icons.js
+npx electron scripts\gen-icons.js
 Pop-Location
 
 # 4) electron-builder

@@ -19,7 +19,7 @@ npm run build
 # 3) 依赖安装 + 图标
 cd "$DESKTOP_DIR"
 if [ ! -d node_modules ]; then npm install; fi
-node scripts/gen-icons.js
+npx electron scripts/gen-icons.js
 
 # 4) electron-builder（本地默认不签名；CI 中带证书时自动签名+公证）
 export CSC_IDENTITY_AUTO_DISCOVERY=false
