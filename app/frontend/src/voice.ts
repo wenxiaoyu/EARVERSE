@@ -116,16 +116,42 @@ export async function playMira(text: string, opts: PlayOpts = {}): Promise<void>
     audio.preload = "auto";
     audio.preservesPitch = true;
     audio.playbackRate = speed;
-    const ctx = new AudioContext();
-    if (ctx.state === "suspended") await ctx.resume();
-    const src = ctx.createMediaElementSource(audio);
-    const an = ctx.createAnalyser();
-    an.fftSize = 512;
-    src.connect(an);
-    an.connect(ctx.destination);
-    const buf = new Float32Array(an.fftSize);
+
+    // 声波振幅可视化（best-effort）：不阻塞播放。自动播放策略下 ctx 可能 suspended
+    // 且 resume 挂起（场景挑战开场等 LLM 超过手势窗口时会出现），超时则跳过可视化，
+    // 直接走 audio 元素播放，保证有声音。
+    let ctx: AudioContext | undefined;
+    let an: AnalyserNode | undefined;
+    let buf: Float32Array<ArrayBuffer> | undefined;
     let raf = 0;
+    try {
+      ctx = new AudioContext();
+      if (ctx.state === "suspended") {
+        await Promise.race([
+          ctx.resume(),
+          new Promise((resolve) => setTimeout(resolve, 400)),
+        ]);
+      }
+      if (ctx.state === "running") {
+        const src = ctx.createMediaElementSource(audio);
+        an = ctx.createAnalyser();
+        an.fftSize = 512;
+        src.connect(an);
+        an.connect(ctx.destination);
+        buf = new Float32Array(an.fftSize);
+      } else {
+        ctx.close().catch(() => {});
+        ctx = undefined;
+      }
+    } catch {
+      ctx?.close().catch(() => {});
+      ctx = undefined;
+      an = undefined;
+      buf = undefined;
+    }
+
     const tick = () => {
+      if (!an || !buf) return;
       an.getFloatTimeDomainData(buf);
       let sum = 0;
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
@@ -136,7 +162,7 @@ export async function playMira(text: string, opts: PlayOpts = {}): Promise<void>
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       URL.revokeObjectURL(url);
-      ctx.close().catch(() => {});
+      ctx?.close().catch(() => {});
       opts.onAmplitude?.(0);
     };
     const c: Current = { audio, ctx, url, raf: 0, stop: () => { audio.pause(); cleanup(); } };
@@ -154,7 +180,7 @@ export async function playMira(text: string, opts: PlayOpts = {}): Promise<void>
       }
     };
     await audio.play();
-    tick();
+    if (an && buf) tick();
   } catch (e) {
     if (my !== seq) return;
     // 被新语音/主动停止打断时不回退；真的失败才回退浏览器

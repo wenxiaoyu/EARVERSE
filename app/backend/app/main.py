@@ -1119,6 +1119,15 @@ async def words_phonics(word: str):
     return await vocab_ai.phonics(_llm(), entry)
 
 
+@app.get("/api/phonics")
+async def phonics_text(text: str):
+    """任意文本（单词/短语）的发音拆解，不依赖词库。"""
+    text = (text or "").strip()
+    if not text or len(text) > 80:
+        return JSONResponse({"error": "文本为空或过长"}, status_code=400)
+    return await vocab_ai.phonics_text(_llm(), text)
+
+
 @app.get("/api/words/{word}/manbo")
 async def words_manbo(word: str):
     entry = vocab.word_detail(word)

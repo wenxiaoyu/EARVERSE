@@ -62,6 +62,19 @@ export async function fetchSseTurn(
   return (final || { reply: acc, spoken: acc, mood: "warm", gesture: "open_palm" }) as Turn;
 }
 
+/** 从累积文本里切出完整句子（以 .?!… 结尾），返回句子数组 + 未完成的余尾。 */
+function extractSentences(text: string): { sentences: string[]; remainder: string } {
+  const sentences: string[] = [];
+  let rest = text;
+  while (rest.length) {
+    const m = rest.match(/^([^.!?…]+[.!?…]+)\s*/);
+    if (!m) break;
+    sentences.push(m[1].trim());
+    rest = rest.slice(m[0].length);
+  }
+  return { sentences, remainder: rest.trim() };
+}
+
 /**
  * 通用 Manbo 会话（照抄 Coach 的「和 Manbo 聊聊」体验）：
  * 大头像 stage + 右侧对话面板 + 麦克风 + 输入框 + 流式 + 全双工插话 + 可选复盘。
@@ -96,6 +109,10 @@ export default function ManboChat({ session, onExit, fullscreen, autoLive }: { s
   const abortRef = useRef<AbortController | null>(null);
   const streamAccRef = useRef<string | null>(null);
   const streamRafRef = useRef(0);
+  const ttsQueueRef = useRef<string[]>([]);
+  const ttsPlayingRef = useRef(false);
+  const ttsBufferRef = useRef("");
+  const ttsSpokenLenRef = useRef(0);
 
   useEffect(() => { busyRef.current = busy; }, [busy]);
   useEffect(() => { speakingRef.current = speaking; }, [speaking]);
@@ -128,9 +145,48 @@ export default function ManboChat({ session, onExit, fullscreen, autoLive }: { s
     }
   };
 
+  // 流式 TTS：句子入队，逐句顺序播报；播完且流结束时恢复收音
+  const enqueueSpeak = (line: string) => {
+    const clean = line.replace(/[*_`#]+/g, "").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    ttsQueueRef.current.push(clean);
+    drainTtsQueue();
+  };
+  const drainTtsQueue = () => {
+    if (ttsPlayingRef.current) return;
+    const line = ttsQueueRef.current.shift();
+    if (!line) {
+      if (!busyRef.current && liveRef.current && !listeningRef.current) {
+        recorder.stop();
+        setListening(false); listeningRef.current = false;
+        setTimeout(() => beginListening(), 220);
+      }
+      return;
+    }
+    ttsPlayingRef.current = true;
+    setSpeaking(true); speakingRef.current = true;
+    setAmplitude(0.2);
+    playMira(line, {
+      style: "real",
+      onAmplitude: setAmplitude,
+      onend: () => {
+        ttsPlayingRef.current = false;
+        setSpeaking(false); speakingRef.current = false; setAmplitude(0); setGesture("none");
+        drainTtsQueue();
+      },
+    }).catch(() => {
+      ttsPlayingRef.current = false;
+      setSpeaking(false); speakingRef.current = false; setAmplitude(0); setGesture("none");
+      drainTtsQueue();
+    });
+  };
+
   const bargeIn = () => {
     abortRef.current?.abort();
     if (speakingRef.current) stopMira();
+    ttsQueueRef.current = [];
+    ttsPlayingRef.current = false;
+    ttsBufferRef.current = "";
     setSpeaking(false); speakingRef.current = false; setAmplitude(0);
     setMood("curious"); setGesture("lean_in");
   };
@@ -167,6 +223,10 @@ export default function ManboChat({ session, onExit, fullscreen, autoLive }: { s
     setMessages((m) => [...m, { role: "user", text: t }, { role: "assistant", text: "" }]);
     setBusy(true); busyRef.current = true;
     setMood("thinking"); setGesture("chin_tap"); setListening(false);
+    ttsQueueRef.current = [];
+    ttsPlayingRef.current = false;
+    ttsBufferRef.current = "";
+    ttsSpokenLenRef.current = 0;
     const controller = new AbortController();
     abortRef.current = controller;
     if (liveRef.current) await beginListening(true, true);
@@ -184,6 +244,13 @@ export default function ManboChat({ session, onExit, fullscreen, autoLive }: { s
     const onDelta = (acc: string) => {
       streamAccRef.current = acc;
       if (!streamRafRef.current) streamRafRef.current = requestAnimationFrame(flushDelta);
+      // 流式 TTS：把新出现的完整句子送去播报（与展示并行）
+      const newText = acc.slice(ttsSpokenLenRef.current);
+      ttsSpokenLenRef.current = acc.length;
+      ttsBufferRef.current += newText;
+      const { sentences, remainder } = extractSentences(ttsBufferRef.current);
+      ttsBufferRef.current = remainder;
+      for (const s of sentences) enqueueSpeak(s);
     };
     const hist = messagesRef.current.filter((m) => m.text).slice(-12).map((m) => ({ role: m.role, text: m.text }));
     try {
@@ -197,7 +264,11 @@ export default function ManboChat({ session, onExit, fullscreen, autoLive }: { s
       });
       setMood(out.mood || "warm"); setGesture(out.gesture || "nod");
       setBusy(false); busyRef.current = false;
-      await playLine(out.spoken || reply);
+      // 冲刷未断句的尾巴；若队列已空则触发收音恢复
+      const rest = ttsBufferRef.current.trim();
+      ttsBufferRef.current = "";
+      if (rest) enqueueSpeak(rest);
+      else drainTtsQueue();
     } catch (e) {
       const aborted = controller.signal.aborted || (e as any)?.name === "AbortError";
       setBusy(false); busyRef.current = false;
@@ -265,7 +336,7 @@ export default function ManboChat({ session, onExit, fullscreen, autoLive }: { s
     }
   };
 
-  const statusText = busy ? "Manbo 思考中…" : speaking ? "Manbo 说话中…" : listening ? "收音中…" : live ? "收音待命" : "已静音";
+  const statusText = speaking ? "Manbo 说话中…" : busy ? "Manbo 思考中…" : listening ? "收音中…" : live ? "收音待命" : "已静音";
 
   if (!ready) {
     return (

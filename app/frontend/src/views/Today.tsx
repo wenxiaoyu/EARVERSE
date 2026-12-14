@@ -1,7 +1,7 @@
 import AsyncButton from "../components/AsyncButton";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { api, speak } from "../api";
-import { prefetchSpeech } from "../voice";
+import { prefetchSpeech, playMira, stopMira } from "../voice";
 import { toast } from "../toast";
 import SceneSelector from "../components/SceneSelector";
 import { createWavRecorder } from "../wavRecorder";
@@ -96,6 +96,17 @@ export default function Today({
   const [shadowAudioReady, setShadowAudioReady] = useState(true);
   const [shadowLoading, setShadowLoading] = useState(false);
   const shadowRec = useRef(createWavRecorder());
+  const [pIdx, setPIdx] = useState(0);
+  const [pArmed, setPArmed] = useState(false);
+  const [pPlaying, setPPlaying] = useState(false);
+  const [pPhonics, setPPhonics] = useState<Record<string, any>>({});
+  const pIdxRef = useRef(0);
+  const pTimer = useRef<number | null>(null);
+  const [prFollowRec, setPrFollowRec] = useState(false);
+  const [prFollowBusy, setPrFollowBusy] = useState(false);
+  const [prFollowResult, setPrFollowResult] = useState<any>(null);
+  const prFollowRecorder = useRef(createWavRecorder());
+  const [scenarioMounted, setScenarioMounted] = useState(false);
 
   const [mpPair, setMpPair] = useState<any>(null);
   const [mpTarget, setMpTarget] = useState<"a" | "b">("a");
@@ -138,9 +149,16 @@ export default function Today({
     tabPicked.current = false; setTab(0);
 
     if (saved && (saved.items?.length || saved.shadowItems?.length || saved.mpItems?.length)) {
-      setItems((saved.items || []).slice(0, 8));
-      setResults(saved.results || {});
+      const savedItems = (saved.items || []).slice(0, 8);
+      const savedResults = saved.results || {};
+      setItems(savedItems);
+      setResults(savedResults);
       setRevealed(saved.revealed || {});
+      // 从 results 推导当前进度：定位到第一个未标记的词，已标记过则视为已启动
+      const firstUnmarked = savedItems.findIndex((it: Item) => savedResults[it.id] === undefined);
+      setPIdx(firstUnmarked === -1 ? 0 : firstUnmarked);
+      setPArmed(Object.keys(savedResults).length > 0);
+      setPPlaying(false);
       setRoundId(saved.roundId || Date.now());
       setShadowItems(saved.shadowItems || []);
       setShadowIdx(saved.shadowIdx || 0);
@@ -231,6 +249,8 @@ export default function Today({
     setRevealed({});
     setRoundId(Date.now());
     setRecapStale(true);
+    setPIdx(0); setPArmed(false); setPPlaying(false); setPPhonics({});
+    clearPTimer();
     toast("已开始新一轮，练完可重新复盘");
   };
 
@@ -243,6 +263,124 @@ export default function Today({
       correct, detail: `难度${it.difficulty}`, difficulty: it.difficulty,
     }).catch(() => {});
   };
+
+  // 激活复习：顺序流 + 自动播放 + 发音拆解
+  const clearPTimer = () => {
+    if (pTimer.current !== null) { window.clearTimeout(pTimer.current); pTimer.current = null; }
+  };
+  const playCurrent = (idx?: number) => {
+    const i = idx ?? pIdxRef.current;
+    const it = items[i];
+    if (!it) return;
+    setPPlaying(true);
+    playMira(it.w, { style: "real", onend: () => setPPlaying(false) });
+  };
+  const startFlow = () => {
+    setPArmed(true);
+    playCurrent(pIdxRef.current);
+  };
+  const resetFollow = () => {
+    void prFollowRecorder.current.stop().catch(() => {});
+    setPrFollowRec(false);
+    setPrFollowResult(null);
+  };
+  const advance = () => {
+    clearPTimer();
+    resetFollow();
+    const next = pIdxRef.current + 1;
+    if (next < items.length) {
+      setPIdx(next);
+      playCurrent(next);
+    } else {
+      setPPlaying(false);
+      toast(`本组 ${items.length} 个词已练完`);
+    }
+  };
+  const markCurrent = (correct: boolean) => {
+    const it = items[pIdxRef.current];
+    if (!it || results[it.id] !== undefined) return;
+    markItem(it, correct);
+    clearPTimer();
+  };
+  const jumpTo = (i: number) => {
+    if (i < 0 || i >= items.length) return;
+    clearPTimer();
+    resetFollow();
+    setPIdx(i);
+    if (pArmed) playCurrent(i);
+  };
+
+  // 揭晓后的跟读：录音 → ASR 转写 → LLM 简评（复用 /api/pronunciation）
+  const startFollow = async () => {
+    try {
+      await prFollowRecorder.current.start();
+      setPrFollowRec(true);
+      setPrFollowResult(null);
+    } catch {
+      toast("无法打开麦克风");
+    }
+  };
+  const stopFollow = async () => {
+    setPrFollowRec(false);
+    setPrFollowBusy(true);
+    try {
+      const blob = await prFollowRecorder.current.stop();
+      const it = items[pIdxRef.current];
+      const r = await api.pronunciationAssess(blob, domain, it?.w || "");
+      setPrFollowResult(r);
+    } catch {
+      setPrFollowResult({ error: "跟读评估失败（可能未配置音频供应商）" });
+    } finally {
+      setPrFollowBusy(false);
+    }
+  };
+
+  useEffect(() => { pIdxRef.current = pIdx; }, [pIdx]);
+
+  // 场景实战懒挂载：到了步骤 3 才真正挂载（否则开场会在步骤 1 后台就被播掉）
+  useEffect(() => { if (tab === 2) setScenarioMounted(true); }, [tab]);
+
+  // 当前词成为焦点时预取发音拆解（与听音并行，揭示时基本就绪）
+  useEffect(() => {
+    const it = items[pIdx];
+    if (!it || pPhonics[it.w] !== undefined) return;
+    api.phonicsText(it.w)
+      .then((r) => setPPhonics((p) => ({ ...p, [it.w]: r || null })))
+      .catch(() => setPPhonics((p) => ({ ...p, [it.w]: null })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, pIdx]);
+
+  // 键盘流：空格重播/开始/下一个，←→ 判断
+  useEffect(() => {
+    if (tab !== 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!items.length) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const it = items[pIdxRef.current];
+      if (!it) return;
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        if (!pArmed) startFlow();
+        else if (results[it.id] !== undefined) advance();
+        else playCurrent();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        markCurrent(true);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        markCurrent(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tab, items, pArmed, results, pPhonics]);
+
+  // 离开本步骤/卸载时停止播放并清除自动推进定时器
+  useEffect(() => {
+    if (tab !== 0) { clearPTimer(); setPPlaying(false); stopMira(); }
+    return () => { clearPTimer(); stopMira(); };
+  }, [tab]);
 
   const genRecap = async () => {
     const r = await api.dailyRecap(domain);
@@ -391,6 +529,12 @@ export default function Today({
   const stepStates: StepStatus[] = [s1, s2, s3, s4];
 
   const shadow = shadowItems[Math.min(shadowIdx, Math.max(shadowItems.length - 1, 0))];
+  const cur = items[Math.min(pIdx, Math.max(items.length - 1, 0))];
+  const revealedCur = Boolean(cur && results[cur.id] !== undefined);
+  const ph = cur ? pPhonics[cur.w] : undefined;
+  const prHint = !pArmed ? "空格 开始"
+    : revealedCur ? "空格 下一个"
+    : "空格 重播 · ← 听出 · → 没听出";
   const sceneSuccess = scenarioReview ? Boolean(scenarioReview.structure?.length)
     : scenarioRecord ? Boolean(scenarioRecord.success) : null;
   const sceneMark = sceneSuccess === null ? "—" : sceneSuccess ? "✓" : "✗";
@@ -552,33 +696,109 @@ export default function Today({
         />
         {items.length > 0 ? (
           <>
-            <div className="practice-grid">
-              {items.map((it) => {
-                const rev = revealed[it.id];
-                const res = results[it.id];
-                const showAnswer = Boolean(rev) || res !== undefined;
-                return (
-                  <div className={`p-card ${res === true ? "ok" : res === false ? "bad" : ""}`} key={it.id}>
-                    <div className="p-top">
-                      <button className="p-play" onClick={() => speak(it.w, "real")} aria-label="播放">▶</button>
-                    </div>
-                    <div className="p-body">
-                      {showAnswer ? (<><div className="w">{it.w}</div><div className="z">{it.zh || "—"}</div></>) : (<span className="mask">听发音，判断听没听出</span>)}
-                    </div>
-                    <div className="p-mark">
-                      <button className={res === true ? "on" : ""} onClick={() => markItem(it, true)}>听出</button>
-                      <button className={res === false ? "on bad" : ""} onClick={() => markItem(it, false)}>没听出</button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="practice-foot">
-              <div className="prog">
-                <div className="prog-track"><i style={{ width: `${(marked / items.length) * 100}%` }} /></div>
-                <span>已标 {marked} / {items.length}</span>
+            <div className="pr-focus">
+              <div className="pr-dots">
+                {items.map((it, i) => {
+                  const done = results[it.id] !== undefined;
+                  const isCur = i === pIdx;
+                  return (
+                    <button
+                      key={it.id}
+                      className={`pr-dot ${done ? "done" : ""} ${isCur ? "cur" : ""}`}
+                      onClick={() => jumpTo(i)}
+                      aria-label={`第 ${i + 1} 个词`}
+                      title={done ? (results[it.id] ? "听出" : "没听出") : "未标记"}
+                    />
+                  );
+                })}
               </div>
-              <span className="hint">{allMarked ? "本轮已自动保存" : `还有 ${items.length - marked} 张没标`}</span>
+
+              <div className={`pr-card ${pPlaying ? "playing" : ""} ${revealedCur ? "revealed" : ""}`}>
+                {!pArmed ? (
+                  <button className="pr-start" onClick={startFlow}>
+                    <span className="pr-start-ico">▶</span>
+                    <span>点击开始激活</span>
+                    <small>首次点击解锁自动播放 · 之后全程连播</small>
+                  </button>
+                ) : revealedCur ? (
+                  <div className="pr-reveal">
+                    <div className="pr-word">{cur.w}</div>
+                    <div className="pr-zh">{cur.zh || "—"}</div>
+                    <div className="pr-diff">{"★".repeat(Math.min(3, Math.max(1, cur.difficulty || 1)))}</div>
+                    {pPhonics[cur.w] === undefined ? (
+                      <div className="pr-phonics pr-ph-loading">发音拆解加载中…</div>
+                    ) : ph ? (
+                      <div className="pr-phonics">
+                        <div className="pr-syll">{ph.syllables}</div>
+                        {ph.stress && <div className="pr-stress">{ph.stress}</div>}
+                        {ph.tip && <div className="pr-tip">💡 {ph.tip}</div>}
+                        {(ph.parts || []).length > 0 && (
+                          <ul className="pr-parts">
+                            {(ph.parts || []).map((p: any, j: number) => (
+                              <li key={j}>
+                                <b>{p.part}</b>
+                                {p.sound && <span className="pr-sound">{p.sound}</span>}
+                                {p.hint && <span className="pr-ph-hint">{p.hint}</span>}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="pr-phonics pr-ph-loading">暂无发音拆解</div>
+                    )}
+                    <div className="pr-actions">
+                      <button className="btn sm" onClick={() => playCurrent(pIdx)}>🔊 重听</button>
+                      {prFollowRec ? (
+                        <button className="btn sm" onClick={stopFollow}>⏹ 停止跟读</button>
+                      ) : (
+                        <button className="btn sm" disabled={prFollowBusy} onClick={startFollow}>
+                          {prFollowBusy ? "评估中…" : "🎤 跟读"}
+                        </button>
+                      )}
+                      <button className="btn sm primary" onClick={advance}>下一个 →</button>
+                    </div>
+                    {prFollowResult && (
+                      <div className="pr-follow-result">
+                        {prFollowResult.error ? (
+                          <span className="pr-fr-err">{prFollowResult.error}</span>
+                        ) : (
+                          <>
+                            {prFollowResult.score != null && (
+                              <b className={`pr-fr-score ${prFollowResult.score >= 80 ? "ok" : prFollowResult.score >= 60 ? "mid" : "bad"}`}>
+                                {prFollowResult.score} 分
+                              </b>
+                            )}
+                            {prFollowResult.summary && <span className="pr-fr-summary">{prFollowResult.summary}</span>}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <div className="pr-listen">
+                      {pPlaying ? (
+                        <div className="pr-eq" aria-hidden>
+                          {[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} />)}
+                        </div>
+                      ) : (
+                        <button className="pr-replay" onClick={() => playCurrent()}>▶ 播放</button>
+                      )}
+                      <div className="pr-listen-hint">{pPlaying ? "正在播放…" : "听出来了吗？"}</div>
+                    </div>
+                    <div className="pr-judge">
+                      <button className="pr-yes" onClick={() => markCurrent(true)}>✓ 听出</button>
+                      <button className="pr-no" onClick={() => markCurrent(false)}>✗ 没听出</button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="pr-foot">
+                <span className="pr-kbd">{prHint}</span>
+                <span className="hint">{allMarked ? "本组已完成" : `还有 ${items.length - marked} 个`}</span>
+              </div>
             </div>
           </>
         ) : (
@@ -754,7 +974,7 @@ export default function Today({
           goal="进一个现场，把一件事办成"
           right={<span className="th-progress">{scenarioDone ? "已复盘" : "未开始"}</span>}
         />
-        <Scenario domain={domain} embedded onReviewed={(rev) => { setScenarioReview(rev); refreshScenarioDone(); }} />
+        {scenarioMounted && <Scenario domain={domain} embedded onReviewed={(rev) => { setScenarioReview(rev); refreshScenarioDone(); }} />}
       </Step>
 
       {/* ④ 复盘收尾 */}

@@ -28,7 +28,7 @@ Rules:
 - Never write IPA symbols; use real reference words for pronunciation.
 - Stay in character; do not break the scene to give grammar lessons mid-conversation."""
 
-OPEN_SYSTEM = SYSTEM + """\n\nYour first message: set the scene in one short sentence, then speak your first line in character, and end with a clear question or prompt for the learner to respond. Keep it under 60 words."""
+OPEN_SYSTEM = SYSTEM + """\n\nYour first message is your spoken line in character — do NOT narrate the scene or write a \"Scene:\" prefix. Jump straight into speaking as the other person, and end with a clear question or prompt for the learner to respond. Keep it under 40 words, spoken English only."""
 
 REVIEW_SYSTEM = """You are Manbo, the AI English tutor. Review the learner's just-finished Scene Challenge conversation.
 

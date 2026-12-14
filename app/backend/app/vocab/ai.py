@@ -170,6 +170,53 @@ async def phonics(llm: LLMClient | None, entry: dict[str, Any]) -> dict[str, Any
     return data
 
 
+async def phonics_text(llm: LLMClient | None, text: str) -> dict[str, Any] | None:
+    """任意文本（单词/短语）的发音拆解：音节 + 元音/辅音 + 简明发音技巧。
+
+    不依赖词库（激活复习里出现的是短语/习语），直接交给 LLM。可降级，None 隐藏。
+    """
+    key = (text or "").strip()
+    if not key:
+        return None
+    hit = _remember("phonics_text", key, None)
+    if hit is not None:
+        try:
+            return json.loads(hit)
+        except Exception:
+            return None
+    messages = [
+        {"role": "system",
+         "content": "你是英语发音教练，擅长音节切分与自然拼读（phonics），用中文简明讲解，帮助中文母语者读准。"},
+        {"role": "user",
+         "content": f"""请拆解下面这段英文的发音：
+
+英文：{key}
+
+要求：
+1. syllables：用连字符划分音节（单词如 un-der-stand；短语按重读单元切分）
+2. stress：一句中文说明重读/节奏落在哪里
+3. tip：一句简明扼要的「发音技巧」（如连读、弱读、重音、失爆等，控制在 40 字内，只讲最关键的一点）
+4. parts：数组，每个音节/重读单元一项，含 part（拼写）、sound（音标）、hint（中文提示：元音/辅音怎么读、为什么这么读）
+
+只输出 JSON：{{"syllables": "...", "stress": "...", "tip": "...", "parts": [{{"part": "...", "sound": "...", "hint": "..."}}]}}""",
+        },
+    ]
+    raw = await _gen(llm, messages, max_tokens=500)
+    if not raw:
+        return None
+    try:
+        data = json.loads(_extract_json(raw))
+    except Exception:
+        return None
+    if (not data.get("syllables") or not isinstance(data.get("parts"), list)
+            or not data["parts"]):
+        return None
+    data["tip"] = str(data.get("tip") or "").strip()
+    data["stress"] = str(data.get("stress") or "").strip()
+    _remember("phonics_text", key, json.dumps(data, ensure_ascii=False))
+    return data
+
+
 def _strip_ipa(text: str) -> str:
     """去除英文播报文本里残留的 IPA 音标（/.../）：TTS 无法正确读音标，会拼成 slash。"""
     t = re.sub(r"/[^\s/]+/", "", text or "")

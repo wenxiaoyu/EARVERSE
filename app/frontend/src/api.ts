@@ -154,6 +154,7 @@ export const api = {
   wordsContext: (word: string) => json<{ text: string }>(`/api/words/${encodeURIComponent(word)}/context`),
   wordsManbo: (word: string) => json<{ text: string; spoken?: string }>(`/api/words/${encodeURIComponent(word)}/manbo`),
   wordsPhonics: (word: string) => json<{ syllables: string; stress: string; parts: { part: string; sound: string; hint: string }[] } | null>(`/api/words/${encodeURIComponent(word)}/phonics`),
+  phonicsText: (text: string) => json<{ syllables: string; stress: string; tip?: string; parts: { part: string; sound: string; hint: string }[] } | null>(`/api/phonics?text=${encodeURIComponent(text)}`),
   wordsLecture: (word: string) => json<{ lines: { en: string; zh: string }[]; spoken: string }>(`/api/words/${encodeURIComponent(word)}/lecture`),
   wordsHook: (word: string, lapses = 2) => json<{ text: string }>(`/api/words/${encodeURIComponent(word)}/hook?lapses=${lapses}`),
   wordsRootLecture: (root: string) => json<{ text: string }>(`/api/words/roots/${encodeURIComponent(root)}/lecture`),
