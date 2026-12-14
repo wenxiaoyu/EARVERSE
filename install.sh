@@ -2,11 +2,10 @@
 # 耳界 EARVERSE · 跨平台安装
 #
 # 远端一键：
-#   国内：curl -fsSL https://gitee.com/fish/earverse/raw/main/install.sh | bash
-#   海外：curl -fsSL https://raw.githubusercontent.com/wenxiaoyu/EARVERSE/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/wenxiaoyu/EARVERSE/main/install.sh | bash
 #   加参数：curl -fsSL ... | bash -s -- --no-start
 #   指定目录：curl -fsSL ... | EARVERSE_DIR="$HOME/apps/earverse" bash
-#   国内加速：curl -fsSL ... | EARVERSE_CN=1 bash
+#   国内镜像：curl -fsSL ... | EARVERSE_CN=1 bash
 #
 # 本地仓库：
 #   ./install.sh [--no-start] [--update]
@@ -18,11 +17,7 @@ export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbi
 REPO_OWNER="wenxiaoyu"
 REPO_NAME="EARVERSE"
 BRANCH="main"
-GITEE_OWNER="fish"
-GITEE_REPO="earverse"
 GITHUB_TARBALL="https://github.com/${REPO_OWNER}/${REPO_NAME}/archive/refs/heads/${BRANCH}.tar.gz"
-GITEE_TARBALL="https://gitee.com/${GITEE_OWNER}/${GITEE_REPO}/repository/archive/${BRANCH}.tar.gz"
-GITEE_API="https://gitee.com/api/v5/repos/${GITEE_OWNER}/${GITEE_REPO}/commits/${BRANCH}"
 GITHUB_API="https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits/${BRANCH}"
 VERSION_FILE_NAME=".earverse-version"
 
@@ -67,13 +62,12 @@ for arg in "$@"; do
   ./install.sh --cn            使用国内 pip/npm 镜像
   ./install.sh --check-update  只检查远程是否有新版本
   ./install.sh --no-update-check  跳过自动更新检查
-  ./install.sh --source=gitee  强制从 Gitee 下载
   curl -fsSL <install.sh> | bash
   curl -fsSL <install.sh> | bash -s -- --no-start --cn
 
 环境变量：
   EARVERSE_DIR      安装目录（默认 ~/earverse）
-  EARVERSE_SOURCE   auto | gitee | github | custom（默认 auto）
+  EARVERSE_SOURCE   auto | github | custom（默认 auto）
   EARVERSE_TARBALL  自定义代码包 URL（配合 source=custom）
   EARVERSE_CN       1 = 使用国内 pip/npm 镜像
   EARVERSE_NO_UPDATE_CHECK  1 = 不检查远程更新
@@ -110,23 +104,21 @@ if [ "$UNINSTALL" = "1" ]; then
 fi
 
 case "$SOURCE" in
-  auto|gitee|github|custom) ;;
-  *) die "EARVERSE_SOURCE 只支持 auto / gitee / github / custom" ;;
+  auto|github|custom) ;;
+  *) die "EARVERSE_SOURCE 只支持 auto / github / custom" ;;
 esac
 if [ "$SOURCE" = "custom" ] && [ -z "$CUSTOM_TARBALL" ]; then
   die "EARVERSE_SOURCE=custom 时必须同时设置 EARVERSE_TARBALL"
 fi
 
-# 远端最新 commit SHA：优先 Gitee，失败再 GitHub
+# 远端最新 commit SHA（GitHub）
 remote_sha() {
-  local api sha
-  for api in "$GITEE_API" "$GITHUB_API"; do
-    sha="$(curl -fsSL --connect-timeout 5 --max-time 15 \
-      -H 'User-Agent: earverse-installer' "$api" 2>/dev/null \
-      | grep -oE '"sha"[[:space:]]*:[[:space:]]*"[0-9a-f]{7,}"' \
-      | head -n 1 | grep -oE '[0-9a-f]{7,}' || true)"
-    if [ -n "$sha" ]; then printf '%s' "$sha"; return 0; fi
-  done
+  local sha
+  sha="$(curl -fsSL --connect-timeout 5 --max-time 15 \
+    -H 'User-Agent: earverse-installer' "$GITHUB_API" 2>/dev/null \
+    | grep -oE '"sha"[[:space:]]*:[[:space:]]*"[0-9a-f]{7,}"' \
+    | head -n 1 | grep -oE '[0-9a-f]{7,}' || true)"
+  if [ -n "$sha" ]; then printf '%s' "$sha"; return 0; fi
   return 1
 }
 
@@ -194,10 +186,9 @@ if [ -z "$ROOT" ]; then
 
     CANDIDATES=()
     case "$SOURCE" in
-      gitee)  CANDIDATES=("$GITEE_TARBALL") ;;
       github) CANDIDATES=("$GITHUB_TARBALL") ;;
       custom) CANDIDATES=("$CUSTOM_TARBALL") ;;
-      auto)   CANDIDATES=("$GITEE_TARBALL" "$GITHUB_TARBALL") ;;
+      auto)   CANDIDATES=("$GITHUB_TARBALL") ;;
     esac
 
     SRC_DIR=""

@@ -39,10 +39,6 @@ macOS 未签名 app 从网页下载后会带隔离属性，Sequoia 会拦截。�
 
 推 tag 时还会**自动创建 GitHub Release**（附 dmg + exe），用户在 `https://github.com/wenxiaoyu/EARVERSE/releases` 下载；手动触发（workflow_dispatch）则只出 Artifacts、不发布 Release。
 
-### Gitee Go（Windows only）
-
-Gitee Go 仅提供 Linux runner，**无法构建 macOS dmg**；`.workflow/build-windows.yml` 在 Linux 上通过 wine 交叉构建 Windows .exe。
-
 > dmg 必须在 macOS 上构建：用 GitHub Actions 或本地 `./scripts/build.sh`。
 
 ## 更新提醒
@@ -50,7 +46,7 @@ Gitee Go 仅提供 Linux runner，**无法构建 macOS dmg**；`.workflow/build-
 桌面应用内置**更新提醒**（不做自动更新，未签名无法自动更新）：
 
 - 启动后延迟静默检查一次；托盘菜单里也有「检查更新」
-- 统一读 Gitee raw 上的 `version.json`（国内可访问、小文件稳定）
+- 统一读 GitHub raw 上的 `version.json`（小文件，与下载同一源）
 - 发现新版本 → 弹窗提示，点「立即下载」直接打开 **GitHub Release 对应平台的安装包直链**
 
 ### 版本文件（仓库根目录 `version.json`）
@@ -67,7 +63,7 @@ Gitee Go 仅提供 Linux runner，**无法构建 macOS dmg**；`.workflow/build-
 ### 发版流程
 
 1. 升版本号 + 打 tag `v*` → GitHub Actions 出包并自动创建 GitHub Release
-2. 更新 `version.json` 的 `version` → 提交推送（Gitee + GitHub）
+2. 更新 `version.json` 的 `version` → 提交推送（GitHub）
 3. 用户端自动收到更新提醒，点「立即下载」走 GitHub Release 直链
 
 ## macOS 签名 + 公证（正式分发必做）
@@ -95,7 +91,7 @@ Gitee Go 仅提供 Linux runner，**无法构建 macOS dmg**；`.workflow/build-
 | 文件 | 职责 |
 |------|------|
 | `main.js` | Electron 主进程：单实例、麦克风授权、窗口、托盘、生命周期 |
-| `update-check.js` | 更新提醒：平台分流查 GitHub/Gitee Release + 弹窗 |
+| `update-check.js` | 更新提醒：读 GitHub raw version.json + 弹窗 |
 | `backend.js` | 后端进程管理：定位/引导 Python、spawn uvicorn、健康检查、回收 |
 | `preload.js` | 最小 contextBridge |
 | `electron-builder.yml` | 打包配置（含 entitlements、数据/密钥过滤） |

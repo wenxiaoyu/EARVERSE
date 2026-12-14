@@ -1,11 +1,11 @@
-// 更新提醒：查 Gitee raw 上的 version.json → GitHub Release 下载。
-// 版本检查走 Gitee（国内稳定、小文件）；下载走 GitHub Release（免客户端直下）。
+// 更新提醒：查 GitHub raw 上的 version.json → GitHub Release 下载。
+// 版本检查与下载都走 GitHub（单一源）。
 // 版本文件：仓库根目录 version.json，形如 { "version": "0.1.6" }
 const https = require("https");
 const { app, dialog, shell } = require("electron");
 
-// raw.giteeusercontent.com 国内可访问；必要时自动跟随重定向
-const VERSION_URL = "https://raw.giteeusercontent.com/fish/earverse/raw/main/version.json";
+// raw.githubusercontent.com 直链；必要时自动跟随重定向
+const VERSION_URL = "https://raw.githubusercontent.com/wenxiaoyu/EARVERSE/main/version.json";
 const GITHUB_RELEASES = "https://github.com/wenxiaoyu/EARVERSE/releases";
 
 function versionParts(v) {

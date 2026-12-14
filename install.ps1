@@ -45,8 +45,8 @@ if ($Uninstall) {
 }
 
 
-if (@("auto","gitee","github","custom") -notcontains $Source) {
-  Die "EARVERSE_SOURCE 只支持 auto / gitee / github / custom"
+if (@("auto","github","custom") -notcontains $Source) {
+  Die "EARVERSE_SOURCE 只支持 auto / github / custom"
 }
 if ($Source -eq "custom" -and -not $CustomTarball) {
   Die "EARVERSE_SOURCE=custom 时必须同时设置 EARVERSE_TARBALL"
@@ -65,13 +65,11 @@ if (-not $Root) {
     $stamp = [guid]::NewGuid().ToString("N")
     $zip = Join-Path $env:TEMP "earverse-$stamp.zip"
     $tmp = Join-Path $env:TEMP "earverse-$stamp"
-    $giteeZip = "https://gitee.com/fish/earverse/repository/archive/main.zip"
     $githubZip = "https://github.com/wenxiaoyu/EARVERSE/archive/refs/heads/main.zip"
     $candidates = switch ($Source) {
-      "gitee"  { @($giteeZip) }
       "github" { @($githubZip) }
       "custom" { @($CustomTarball) }
-      default  { @($giteeZip, $githubZip) }
+      default  { @($githubZip) }
     }
     $src = $null
     foreach ($url in $candidates) {

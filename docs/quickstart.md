@@ -15,13 +15,13 @@
 打开「终端」，粘贴：
 
 ```bash
-curl -fsSL https://gitee.com/fish/earverse/raw/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/wenxiaoyu/EARVERSE/main/install.sh | bash
 ```
 
-海外网络可换成：
+国内网络可用 pip / npm 镜像加速：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/wenxiaoyu/EARVERSE/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/wenxiaoyu/EARVERSE/main/install.sh | EARVERSE_CN=1 bash
 ```
 
 ### Windows
@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/wenxiaoyu/EARVERSE/main/install.sh 
 打开 **PowerShell**，粘贴：
 
 ```powershell
-irm https://gitee.com/fish/earverse/raw/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/wenxiaoyu/EARVERSE/main/install.ps1 | iex
 ```
 
 > 如果提示「禁止运行脚本」，先执行一次：
@@ -37,7 +37,7 @@ irm https://gitee.com/fish/earverse/raw/main/install.ps1 | iex
 
 ### 安装器会做什么
 
-1. 下载代码（国内优先 Gitee，失败回退 GitHub）
+1. 下载代码（从 GitHub）
 2. 准备 Python / Node（便携版，走清华 + npmmirror 镜像）
 3. 创建虚拟环境、安装后端依赖、构建前端
 4. 启动服务并**自动打开浏览器窗口**：**http://127.0.0.1:8000**

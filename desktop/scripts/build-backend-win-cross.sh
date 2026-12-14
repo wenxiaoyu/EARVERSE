@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在 Linux 上交叉构建「Windows」后端运行时（供 Gitee Go / Linux CI 产出 .exe 用）。
+# 在 Linux 上交叉构建「Windows」后端运行时（手动交叉构建 .exe 用）。
 # 产物：
 #   desktop/resources/python/   Windows 版便携 Python（python.exe）
 #   desktop/resources/wheels/   Windows 版依赖 wheel（win_amd64）
