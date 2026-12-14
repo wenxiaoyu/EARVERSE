@@ -428,6 +428,16 @@ export default function AssocVocab() {
 
   return (
     <div className="assoc">
+      <main className="assoc-main" ref={mainBox}>
+        <div className="assoc-topbar">
+          <button className={`amode ${mode === "learn" ? "on" : ""}`} onClick={() => setMode("learn")}>学习</button>
+          <button className={`amode ${mode === "test" ? "on" : ""}`} onClick={() => { if (detail) startTest(); }}>自测</button>
+          <div className="asp" />
+          <span className="ahint">{mode === "test" ? "先回忆，再翻面；按记忆难度打分" : "◎ 词簇地图 · ⌁ 词根 · ≠ 易混"}</span>
+        </div>
+        {mode === "learn" ? renderLearn() : renderTest()}
+      </main>
+
       <aside className="assoc-rail">
         <div className="assoc-brand">联想词库<span>ASSOCIATIVE VOCAB</span></div>
         <div className="assoc-stats">
@@ -451,16 +461,6 @@ export default function AssocVocab() {
           <button className="btn primary sm" type="submit" disabled={generating || !genText.trim()}>{generating ? "生成中…" : "生成"}</button>
         </form>
       </aside>
-
-      <main className="assoc-main" ref={mainBox}>
-        <div className="assoc-topbar">
-          <button className={`amode ${mode === "learn" ? "on" : ""}`} onClick={() => setMode("learn")}>学习</button>
-          <button className={`amode ${mode === "test" ? "on" : ""}`} onClick={() => { if (detail) startTest(); }}>自测</button>
-          <div className="asp" />
-          <span className="ahint">{mode === "test" ? "先回忆，再翻面；按记忆难度打分" : "◎ 词簇地图 · ⌁ 词根 · ≠ 易混"}</span>
-        </div>
-        {mode === "learn" ? renderLearn() : renderTest()}
-      </main>
 
       {card && ci && (
         <div className="amodal" onClick={(e) => { if (e.target === e.currentTarget) setCard(null); }}>

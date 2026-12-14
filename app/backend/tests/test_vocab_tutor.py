@@ -1,4 +1,4 @@
-"""单词导师 Manbo：可降级 + prompt 组装 + spoken（纯英文播报）拆分。"""
+"""单词导师 Manbo：可降级 + prompt 组装 + English-only。"""
 import asyncio
 import pathlib
 import sys
@@ -18,14 +18,23 @@ ENTRY = {"word": "understand", "ipa": "/ˌʌndəˈstænd/", "zh": "理解",
          "breakdown": "under- + stand"}
 
 
-def test_reply_out_splits_spoken_english():
-    out = tutor._reply_out("这个词的意思是理解，比如 I understand your concern completely.")
-    assert "理解" in out["reply"]
-    # spoken 只保留英文部分
-    assert "understand" in out["spoken"]
-    assert "理解" not in out["spoken"]
+def test_reply_out_english_only():
+    out = tutor._reply_out("Yes! Stress the second syllable, like in ban.")
+    # English-only：spoken == reply（都英文）
+    assert out["reply"] == out["spoken"]
     assert out["mood"] in tutor._MOODS
     assert out["gesture"] in tutor._GESTURES
+
+
+def test_reply_out_strips_stray_chinese():
+    out = tutor._reply_out("I understand your concern 完全.")
+    assert "understand" in out["spoken"]
+    assert "完全" not in out["spoken"]
+
+
+def test_system_prompt_is_english_only():
+    assert "只输出英文" in tutor.SYSTEM
+    assert "只用英语回答" in tutor.SYSTEM
 
 
 def test_messages_include_word_context_and_opening():
@@ -37,8 +46,9 @@ def test_messages_include_word_context_and_opening():
     # 单词上下文注入
     assert "understand" in msgs[1]["content"]
     assert "发音拆解" in msgs[1]["content"]
-    # 开场指令
-    assert "开场讲解" in msgs[2]["content"]
+    # 开场指令（英文）
+    assert "English" in msgs[2]["content"]
+    assert "introduce" in msgs[2]["content"]
 
 
 def test_messages_turn_appends_history_and_text():

@@ -97,6 +97,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ domain, history }),
     }),
+  challengeStart: (domain: string) =>
+    json<any>("/api/challenge/start", { method: "POST", body: JSON.stringify({ domain }) }),
+  challengeEnd: (domain: string, history: any[] = []) =>
+    json<any>("/api/challenge/end", {
+      method: "POST",
+      body: JSON.stringify({ domain, history }),
+    }),
   edgeVoices: () => json<{ voices: any[] }>("/api/speech/edge-voices"),
   speechTts: (text: string) =>    track((async () => {
       const res = await fetch("/api/speech/tts", {
@@ -166,6 +173,7 @@ export const api = {
     json<any>(`/api/assoc/entries/${encodeURIComponent(word)}`, { method: "DELETE" }),
   assocReview: (word: string, rating: number) =>
     json<any>("/api/assoc/review", { method: "POST", body: JSON.stringify({ word, rating }) }),
+  manboStart: () => json<any>("/api/manbo/start", { method: "POST" }),
 
   seed: (name: string) => json<any>(`/api/seed/${name}`),
   minimalPairs: (domain: string, count = 8) => json<any>(`/api/minimal-pairs?domain=${domain}&count=${count}`),

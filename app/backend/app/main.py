@@ -35,6 +35,7 @@ from .llm.client import LLMClient
 from .recitation import service as recitation
 from .reports import service as reports
 from .scenarios import engine as scenarios
+from .scenarios import challenge as scenario_challenge
 from .share import service as share
 from .speech import asr as speech_asr
 from .speech import cache as speech_cache
@@ -43,6 +44,7 @@ from .speech import tts as speech_tts
 from .storage import ProfileStorage
 from .training import loop as training
 from .assoc import service as assoc
+from .manbo import service as manbo
 from .vocab import service as vocab
 from .vocab import ai as vocab_ai
 from .vocab import tutor as vocab_tutor
@@ -1251,7 +1253,57 @@ async def assoc_review(request: Request):
         return JSONResponse({"error": str(e)}, status_code=400)
 
 
+# ---------------------------------------------------------------- 全局 Manbo
+
+@app.post("/api/manbo/start")
+async def manbo_start():
+    return await manbo.start()
+
+
+@app.post("/api/manbo/turn/stream")
+async def manbo_turn_stream(request: Request):
+    body = await request.json()
+
+    async def gen():
+        async for ev in manbo.stream_turn(
+            _llm(), body.get("text", ""), body.get("history") or []
+        ):
+            yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache"})
+
+
 # ---------------------------------------------------------------- 场景实战
+
+@app.post("/api/challenge/start")
+async def challenge_start(request: Request):
+    body = await request.json()
+    return await scenario_challenge.start(_llm(), str(body.get("domain") or "work"))
+
+
+@app.post("/api/challenge/turn/stream")
+async def challenge_turn_stream(request: Request):
+    body = await request.json()
+
+    async def gen():
+        async for ev in scenario_challenge.stream_turn(
+            _llm(), str(body.get("domain") or "work"),
+            str(body.get("text") or ""), body.get("history") or [],
+        ):
+            yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/challenge/end")
+async def challenge_end(request: Request):
+    body = await request.json()
+    return await scenario_challenge.end(
+        _llm(), str(body.get("domain") or "work"), body.get("history") or [],
+    )
+
 
 @app.get("/api/scenarios")
 def list_scenarios(cat: str | None = None, domain: str | None = None):

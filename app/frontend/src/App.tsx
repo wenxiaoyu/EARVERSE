@@ -11,6 +11,7 @@ import Settings from "./views/Settings";
 import About from "./views/About";
 import Coach from "./views/Coach";
 import MiraCard from "./components/MiraCard";
+import GlobalManboDrawer from "./components/GlobalManboDrawer";
 import { stopMira } from "./voice";
 import NavIcon from "./components/NavIcon";
 import SceneDrawer, { type SceneGroup } from "./components/SceneDrawer";
@@ -88,6 +89,15 @@ export default function App() {
   const [health, setHealth] = useState<{ llm_configured: boolean; model: string } | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [inflight, setInflight] = useState(0);
+  const [manboOpen, setManboOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try { return (localStorage.getItem("earverse-theme") as "dark" | "light") || "dark"; } catch { return "dark"; }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try { localStorage.setItem("earverse-theme", theme); } catch { /* ignore */ }
+  }, [theme]);
 
   useEffect(() => onInflight(setInflight), []);
 
@@ -149,10 +159,17 @@ export default function App() {
           <span className={`dot ${health?.llm_configured ? "g" : "pulse"}`} />
           {health?.llm_configured ? "MODEL ✓" : "接入 AI →"}
         </button>
+        <button className="led manbo-led" onClick={() => setManboOpen(true)} title="随时问 Manbo">
+          <span className="dot g" />
+          问 MANBO
+        </button>
+        <button className="led theme-led" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} title="切换亮色/深色皮肤">
+          {theme === "dark" ? "☀" : "🌙"}
+        </button>
         <span className="led">DAY {confirmed ? "ON" : "NEW"}</span>
       </header>
 
-      <div className={`shell ${tab === "coach" ? "coach-fill" : ""}`}>
+      <div className={`shell ${tab === "coach" || tab === "scenario" ? "coach-fill" : ""}`}>
         <nav className="rail">
           {TABS.map((t) => (
             <button
@@ -199,6 +216,7 @@ export default function App() {
           {tab === "about" && <About onStart={() => setTab("today")} />}
         </main>
       </div>
+      <GlobalManboDrawer open={manboOpen} onClose={() => setManboOpen(false)} />
     </>
   );
 }

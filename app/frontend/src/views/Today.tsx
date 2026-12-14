@@ -8,6 +8,7 @@ import { createWavRecorder } from "../wavRecorder";
 import RichText from "../components/RichText";
 import { useSessionClock } from "../components/useCountdown";
 import Scenario from "./Scenario";
+import StructureList from "../components/StructureList";
 import Tip from "../components/Tip";
 
 type Block = { kind: string; title: string; minutes: number; focus: string };
@@ -390,9 +391,9 @@ export default function Today({
   const stepStates: StepStatus[] = [s1, s2, s3, s4];
 
   const shadow = shadowItems[Math.min(shadowIdx, Math.max(shadowItems.length - 1, 0))];
-  const sceneSuccess = scenarioReview ? Boolean(scenarioReview.success)
+  const sceneSuccess = scenarioReview ? Boolean(scenarioReview.structure?.length)
     : scenarioRecord ? Boolean(scenarioRecord.success) : null;
-  const sceneMark = sceneSuccess === null ? (scenarioDone ? "—" : "—") : sceneSuccess ? "✓" : "✗";
+  const sceneMark = sceneSuccess === null ? "—" : sceneSuccess ? "✓" : "✗";
   const correctCount = items.filter((it) => results[it.id] === true).length;
   const avgScore = shadowScores.length
     ? Math.round(shadowScores.reduce((a, b) => a + b, 0) / shadowScores.length) : null;
@@ -776,25 +777,11 @@ export default function Today({
         <div className="divider">场景实战复盘</div>
         {scenarioReview ? (
           <div className="scene-review">
-            <div className="row" style={{ gap: 10, marginBottom: 6 }}>
-              <span className={`verdict ${scenarioReview.success ? "ok" : "bad"}`}>
-                {scenarioReview.success ? "办成了" : "没办成"}
-              </span>
-              <span className="badge">{scenarioReview.source === "llm" ? "AI 复盘" : "本地复盘"}</span>
-            </div>
+            {scenarioReview.summary && <p className="hint"><RichText text={scenarioReview.summary} /></p>}
+            {(scenarioReview.structure || []).length > 0 && (
+              <StructureList structure={scenarioReview.structure} />
+            )}
             {scenarioReview.advice && <p className="hint"><RichText text={scenarioReview.advice} /></p>}
-            {(scenarioReview.stuck || []).length > 0 && (
-              <ul className="weak">
-                {(scenarioReview.stuck || []).map((x: any, i: number) => (
-                  <li key={i}><b>{x.type || "卡点"}</b>：{x.issue}{x.quote ? `（${x.quote}）` : ""}</li>
-                ))}
-              </ul>
-            )}
-            {(scenarioReview.achieved_skills || []).length > 0 && (
-              <div className="row" style={{ marginTop: 6 }}>
-                {scenarioReview.achieved_skills.map((k: string) => <span className="skill-chip" key={k}>{k}</span>)}
-              </div>
-            )}
           </div>
         ) : scenarioRecord ? (
           <div className="scene-review">

@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { api, speak } from "../api";
-import { playMira, stopMira } from "../voice";
 import { toast } from "../toast";
-import MascotAvatar from "../components/MascotAvatar";
 import WordManboChat from "../components/WordManboChat";
 
 type WordItem = {
@@ -64,7 +62,7 @@ type Quiz = {
 
 const REACTION_FAST_MS = 1200;   // 反应快阈值：答对且低于此耗时 → easy
 const TYPE_LABEL: Record<QuizType, string> = {
-  en2zh: "看英选中", zh2en: "看中选英", listen: "听音辨义", spell: "拼写填空",
+  en2zh: "看英选中", zh2en: "看中选英", listen: "听音辨义", spell: "听音拼写",
 };
 
 function pickQuizTypes(): QuizType[] {
@@ -129,19 +127,12 @@ function WordCard({ item, tag, mode, isLast, onMemorized, onRated }: {
   const [selected, setSelected] = useState<number | null>(null);
   const [result, setResult] = useState<"correct" | "wrong" | null>(null);
   const [quizStart, setQuizStart] = useState(0);
-  const [spellInput, setSpellInput] = useState("");
+  const [spellLetters, setSpellLetters] = useState<string[]>([]);
+  const spellRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const [hook, setHook] = useState("");
   const [rating, setRating] = useState("good");
   const [suggested, setSuggested] = useState("good");
-  const [lecture, setLecture] = useState<{ lines: { en: string; zh: string }[]; spoken: string } | null>(null);
-  const [lectureLoading, setLectureLoading] = useState(false);
-  const [lectureError, setLectureError] = useState(false);
-  const [showTranscript, setShowTranscript] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const [amp, setAmp] = useState(0);
-  const [chatOpen, setChatOpen] = useState(false);
-  const aliveRef = useRef(true);
 
   // 测试阶段：加载当前题目
   useEffect(() => {
@@ -158,48 +149,6 @@ function WordCard({ item, tag, mode, isLast, onMemorized, onRated }: {
     }).catch(() => toast("出题失败"));
   }, [mode, phase, quizIndex, quizTypes, quizzes, item.word]);
 
-  // 挂载存活标记：切词卸载时停止上一段 Manbo 讲义
-  useEffect(() => {
-    aliveRef.current = true;
-    return () => { aliveRef.current = false; stopMira(); };
-  }, []);
-
-  const fetchLecture = useCallback(() => {
-    setLectureLoading(true);
-    setLectureError(false);
-    api.wordsLecture(item.word).then((r) => {
-      if (!aliveRef.current) return;
-      if (r?.spoken) {
-        setLecture(r);
-        setSpeaking(true);
-        playMira(r.spoken, {
-          style: "real",
-          onAmplitude: setAmp,
-          onend: () => { if (aliveRef.current) { setSpeaking(false); setAmp(0); } },
-        });
-      } else {
-        setLectureError(true);
-      }
-    }).catch(() => { if (aliveRef.current) setLectureError(true); })
-      .finally(() => { if (aliveRef.current) setLectureLoading(false); });
-  }, [item.word]);
-
-  // 背诵阶段：揭晓后自动拉讲义稿并播报
-  useEffect(() => {
-    if (mode !== "memorize" || phase !== "revealed") return;
-    fetchLecture();
-  }, [mode, phase, fetchLecture]);
-
-  const replay = useCallback(() => {
-    if (!lecture?.spoken) return;
-    setSpeaking(true);
-    playMira(lecture.spoken, {
-      style: "real",
-      onAmplitude: setAmp,
-      onend: () => { if (aliveRef.current) { setSpeaking(false); setAmp(0); } },
-    });
-  }, [lecture]);
-
   // 客观判分：逐题记录，全部答完后给出建议档位（不立即更新 SRS，等用户自评）
   const submitQuiz = useCallback((ok: boolean) => {
     const results = [...quizResults, ok];
@@ -207,7 +156,7 @@ function WordCard({ item, tag, mode, isLast, onMemorized, onRated }: {
     if (quizIndex + 1 < quizTypes.length) {
       setQuizIndex(quizIndex + 1);
       setSelected(null);
-      setSpellInput("");
+      setSpellLetters([]);
     } else {
       const allCorrect = results.every(Boolean);
       setResult(allCorrect ? "correct" : "wrong");
@@ -231,12 +180,36 @@ function WordCard({ item, tag, mode, isLast, onMemorized, onRated }: {
     submitQuiz(idx === q.answer);
   }, [selected, quizzes, quizIndex, submitQuiz]);
 
-  const submitSpell = useCallback(() => {
+  const spellAnswer = useCallback(() => {
     const q = quizzes[quizIndex];
-    if (!q) return;
-    const input = spellInput.trim().toLowerCase();
-    submitQuiz(input === String(q.answer).toLowerCase());
-  }, [quizzes, quizIndex, spellInput, submitQuiz]);
+    return q ? String(q.answer).toLowerCase() : "";
+  }, [quizzes, quizIndex]);
+
+  // 逐字母下划线框：填到最后一个框自动判分，错误记「忘了」
+  const handleSpellLetter = useCallback((i: number, val: string) => {
+    const answer = spellAnswer();
+    if (!answer) return;
+    const ch = val.replace(/[^a-zA-Z]/g, "").slice(-1).toLowerCase();
+    const next = [...spellLetters];
+    next[i] = ch;
+    setSpellLetters(next);
+    if (!ch) return;
+    if (i < answer.length - 1) {
+      spellRefs.current[i + 1]?.focus();
+    } else {
+      submitQuiz(next.slice(0, answer.length).join("") === answer);
+    }
+  }, [spellLetters, spellAnswer, submitQuiz]);
+
+  const handleSpellKey = useCallback((i: number, e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && !spellLetters[i] && i > 0) {
+      e.preventDefault();
+      const next = [...spellLetters];
+      next[i - 1] = "";
+      setSpellLetters(next);
+      spellRefs.current[i - 1]?.focus();
+    }
+  }, [spellLetters]);
 
   // 四档自评确认：提交 SRS 并进入下一个词
   const confirmRating = useCallback(() => {
@@ -263,46 +236,10 @@ function WordCard({ item, tag, mode, isLast, onMemorized, onRated }: {
         </div>
       )}
 
-      {/* 背诵阶段：Manbo 讲义稿讲解（中英文对照点击展开） */}
+      {/* 背诵阶段：Manbo 统一会话（开场讲讲义，用户随时提问） */}
       {mode === "memorize" && phase === "revealed" && (
-        <div className="wd-lecture-stage">
-          <div className="wd-manbo-big">
-            <MascotAvatar mood="warm" gesture="open_palm" speaking={speaking} amplitude={amp} />
-          </div>
-
-          {lectureLoading && <div className="wd-dim">Manbo 备课中…</div>}
-          {lectureError && (
-            <div className="wd-lecture-error">
-              <span>讲义生成失败</span>
-              <button className="btn sm" onClick={fetchLecture}>重试</button>
-            </div>
-          )}
-
-          {lecture && (
-            <div className="wd-lecture-actions">
-              <button className="btn ghost sm" onClick={replay}>{speaking ? "讲解中…" : "🔊 重听"}</button>
-              <button className="btn ghost sm" onClick={() => setShowTranscript((s) => !s)}>
-                中英文对照 {showTranscript ? "▴" : "▾"}
-              </button>
-              <button className="btn ghost sm" onClick={() => setChatOpen((c) => !c)}>
-                {chatOpen ? "收起对话" : "💬 和 Manbo 对话"}
-              </button>
-            </div>
-          )}
-
-          {showTranscript && lecture && (
-            <div className="wd-transcript">
-              {lecture.lines.map((l, i) => (
-                <div key={i} className="wd-transcript-line">
-                  <span className="wd-t-en">{l.en}</span>
-                  <span className="wd-t-zh">{l.zh}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {chatOpen && <WordManboChat word={item.word} />}
-
+        <div className="wd-manbo-session">
+          <WordManboChat word={item.word} />
           <div className="wd-quiz-start">
             <button className="btn primary" onClick={onMemorized}>
               {isLast ? "开始测试 →" : "下一个词 →"}
@@ -327,15 +264,30 @@ function WordCard({ item, tag, mode, isLast, onMemorized, onRated }: {
                 </div>
                 {q.type === "spell" ? (
                   <div className="wd-spell">
-                    <p className="wd-quiz-q">"{q.prompt}" 怎么拼写？（写英文）</p>
+                    <p className="wd-quiz-q">听发音，拼出完整单词（每格一个字母）</p>
                     <div className="wd-spell-row">
                       <button className="btn ghost sm"
                               onClick={() => speak(String(q.answer), "real")}>🔊 听发音</button>
-                      <input className="wd-spell-input" value={spellInput}
-                             onChange={(e) => setSpellInput(e.target.value)}
-                             onKeyDown={(e) => e.key === "Enter" && submitSpell()}
-                             placeholder="输入英文拼写" autoFocus />
-                      <button className="btn primary sm" onClick={submitSpell}>提交</button>
+                      <button className="btn ghost sm"
+                              onClick={() => speak(String(q.answer), "plain")}>🐢 慢速</button>
+                    </div>
+                    <div className="wd-spell-boxes">
+                      {Array.from({ length: String(q.answer).length }).map((_, i) => (
+                        <input
+                          key={i}
+                          ref={(el) => { spellRefs.current[i] = el; }}
+                          className="wd-spell-box"
+                          value={spellLetters[i] || ""}
+                          onChange={(e) => handleSpellLetter(i, e.target.value)}
+                          onKeyDown={(e) => handleSpellKey(i, e)}
+                          maxLength={1}
+                          autoFocus={i === 0}
+                          autoComplete="off"
+                          autoCapitalize="off"
+                          spellCheck={false}
+                          aria-label={`第 ${i + 1} 个字母`}
+                        />
+                      ))}
                     </div>
                   </div>
                 ) : (
